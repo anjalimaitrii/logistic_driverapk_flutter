@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/screens/login_screen.dart';
 import 'package:logistic_driverapk_flutter/screens/home_screen.dart';
-import 'package:logistic_driverapk_flutter/screens/profile_screen.dart';
+import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
 void main() {
   runApp(const MyApp());
@@ -48,12 +48,12 @@ class _AuthWrapperState extends State<AuthWrapper> {
       animation: _authState,
       builder: (context, child) {
         if (_authState.isLoading) {
-          // React Native style loader
+          // Matches the Shift Log login palette — asphalt bg, teal spinner.
           return const Scaffold(
-            backgroundColor: Color(0xFF0F172A), // #0f172a
+            backgroundColor: AppColors.asphalt,
             body: Center(
               child: CircularProgressIndicator(
-                color: Color(0xFFF97316), // #f97316
+                color: AppColors.teal,
               ),
             ),
           );

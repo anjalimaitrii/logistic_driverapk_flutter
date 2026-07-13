@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
+import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
 class ProfileScreen extends StatelessWidget {
   final AuthState authState;
@@ -12,7 +14,7 @@ class ProfileScreen extends StatelessWidget {
       builder: (BuildContext ctx) {
         return Dialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.paper,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -21,21 +23,21 @@ class ProfileScreen extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFFEE2E2), // #fee2e2
+                    color: Color(0xFFFBE4E8),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.logout, color: Color(0xFFEF4444), size: 36),
+                  child: const Icon(Icons.logout, color: AppColors.warn, size: 36),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Logout',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                Text(
+                  'Log out',
+                  style: GoogleFonts.dmSans(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.asphalt),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Are you sure you want to logout?',
+                Text(
+                  'End your shift and sign out?',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.asphalt.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -44,10 +46,10 @@ class ProfileScreen extends StatelessWidget {
                       child: TextButton(
                         onPressed: () => Navigator.pop(ctx),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF64748B),
+                          foregroundColor: AppColors.asphalt.withValues(alpha: 0.5),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text('Cancel', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -58,13 +60,13 @@ class ProfileScreen extends StatelessWidget {
                           authState.logout();
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEF4444),
+                          backgroundColor: AppColors.warn,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           elevation: 0,
                         ),
-                        child: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text('Log out', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],
@@ -89,29 +91,25 @@ class ProfileScreen extends StatelessWidget {
         : '—';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.asphalt,
       body: Column(
         children: [
           // Avatar Top Section
           Container(
             width: double.infinity,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
-            ),
+            color: AppColors.asphalt,
             padding: const EdgeInsets.only(top: 64, bottom: 32),
             child: Column(
               children: [
-                // Glowing Avatar bubble
                 Container(
                   width: 80,
                   height: 80,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF97316),
+                    color: AppColors.teal,
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: const Color(0xFFF97316).withOpacity(0.35),
+                        color: AppColors.teal.withValues(alpha: 0.25),
                         blurRadius: 12,
                         offset: const Offset(0, 4),
                       )
@@ -120,18 +118,18 @@ class ProfileScreen extends StatelessWidget {
                   alignment: Alignment.center,
                   child: Text(
                     initial,
-                    style: const TextStyle(color: Colors.white, fontSize: 30, fontWeight: FontWeight.w800),
+                    style: GoogleFonts.dmSans(color: AppColors.asphalt, fontSize: 28, fontWeight: FontWeight.w800),
                   ),
                 ),
-                const SizedBox(height: 14),
+                const SizedBox(height: 16),
                 Text(
                   name,
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                  style: GoogleFonts.dmSans(fontSize: 19, fontWeight: FontWeight.w800, color: AppColors.paper),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Fleet Driver',
-                  style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8), letterSpacing: 1.0),
+                Text(
+                  'FLEET DRIVER',
+                  style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppColors.teal, letterSpacing: 1.4, fontWeight: FontWeight.w600),
                 ),
               ],
             ),
@@ -141,14 +139,13 @@ class ProfileScreen extends StatelessWidget {
           Container(
             margin: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.paper,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withOpacity(0.02),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  color: AppColors.teal.withValues(alpha: 0.08),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
                 )
               ],
             ),
@@ -173,17 +170,12 @@ class ProfileScreen extends StatelessWidget {
               child: OutlinedButton(
                 onPressed: () => _handleLogout(context),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: const Color(0xFFFEE2E2), // light red
-                  foregroundColor: const Color(0xFFEF4444), // red text
-                  side: const BorderSide(color: Color(0xFFFECACA)), // red border
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
+                  backgroundColor: const Color(0xFFFBE4E8),
+                  foregroundColor: AppColors.warn,
+                  side: BorderSide(color: AppColors.warn.withValues(alpha: 0.3)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
-                child: const Text(
-                  'Logout',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                ),
+                child: Text('Log out', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 15)),
               ),
             ),
           ),
@@ -197,7 +189,7 @@ class ProfileScreen extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border(
           bottom: BorderSide(
-            color: isLast ? Colors.transparent : const Color(0xFFF1F5F9),
+            color: isLast ? Colors.transparent : AppColors.asphalt.withValues(alpha: 0.06),
             width: 1,
           ),
         ),
@@ -208,11 +200,11 @@ class ProfileScreen extends StatelessWidget {
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF94A3B8), fontWeight: FontWeight.w600),
+            style: GoogleFonts.jetBrainsMono(fontSize: 11.5, color: AppColors.asphalt.withValues(alpha: 0.4), fontWeight: FontWeight.w600, letterSpacing: 0.6),
           ),
           Text(
             value,
-            style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A), fontWeight: FontWeight.w700),
+            style: GoogleFonts.dmSans(fontSize: 13.5, color: AppColors.asphalt, fontWeight: FontWeight.w700),
           ),
         ],
       ),

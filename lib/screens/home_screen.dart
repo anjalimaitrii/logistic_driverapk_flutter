@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:logistic_driverapk_flutter/models/trip.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/screens/job_detail_screen.dart';
+import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
 final List<Map<String, String>> statusFlow = [
   {'id': 'started', 'label': 'Trip Start'},
@@ -23,8 +25,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  bool _isUpdating = false;
-
   void _navigateToDetail(Trip trip) {
     Navigator.push(
       context,
@@ -37,24 +37,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  String formatDate(String? dateStr) {
-    if (dateStr == null || dateStr.isEmpty) return '—';
-    try {
-      final date = DateTime.parse(dateStr);
-      final months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-      return "${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]}";
-    } catch (_) {
-      return dateStr;
-    }
-  }
-
   void _handleLogout() {
     showDialog(
       context: context,
       builder: (BuildContext ctx) {
         return Dialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.paper,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -63,21 +52,25 @@ class _HomeScreenState extends State<HomeScreen> {
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: const BoxDecoration(
-                    color: Color(0xFFFEE2E2),
+                    color: Color(0xFFFBE4E8),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.logout, color: Color(0xFFEF4444), size: 36),
+                  child: const Icon(Icons.logout, color: AppColors.warn, size: 36),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'Logout',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
+                Text(
+                  'Log out',
+                  style: GoogleFonts.dmSans(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.asphalt,
+                  ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  'Are you sure you want to logout?',
+                Text(
+                  'End your shift and sign out?',
                   textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 14, color: Color(0xFF64748B)),
+                  style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.asphalt.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -86,10 +79,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       child: TextButton(
                         onPressed: () => Navigator.pop(ctx),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF64748B),
+                          foregroundColor: AppColors.asphalt.withValues(alpha: 0.5),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text('Cancel', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -100,13 +93,13 @@ class _HomeScreenState extends State<HomeScreen> {
                           widget.authState.logout();
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFEF4444),
+                          backgroundColor: AppColors.warn,
                           foregroundColor: Colors.white,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           elevation: 0,
                         ),
-                        child: const Text('Logout', style: TextStyle(fontWeight: FontWeight.w700)),
+                        child: Text('Log out', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],
@@ -122,18 +115,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final driver = widget.authState.driver;
-    final trips = widget.authState.trips;
     final activeTrip = widget.authState.activeTrip;
 
-    // Driver Profile Info
     final String initial = (driver?.name.isNotEmpty ?? false) ? driver!.name[0].toUpperCase() : 'D';
     final String name = driver?.name ?? 'Driver';
 
-    // Summary calculation
-    int completedCount = trips.where((t) => t.tripStatus == 'completed').length;
-    double earnings = trips.where((t) => t.tripStatus == 'completed').fold(0.0, (sum, t) => sum + t.finalAmount);
-
-    // Active trip status logic
     final String currentStatus = activeTrip?.tripStatus.toLowerCase() ?? 'pending';
     final int currentIdx = statusFlow.indexWhere((step) => step['id'] == currentStatus);
     final Map<String, String>? nextStep = currentStatus == 'pending' || currentIdx == -1
@@ -141,10 +127,10 @@ class _HomeScreenState extends State<HomeScreen> {
         : (currentIdx + 1 < statusFlow.length ? statusFlow[currentIdx + 1] : null);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9), // #f1f5f9
+      backgroundColor: AppColors.asphalt,
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(20.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
@@ -155,12 +141,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: 52,
                     height: 52,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF97316),
+                      color: AppColors.teal,
                       shape: BoxShape.circle,
                       boxShadow: [
                         BoxShadow(
-                          color: const Color(0xFFF97316).withOpacity(0.3),
-                          blurRadius: 8,
+                          color: AppColors.teal.withValues(alpha: 0.25),
+                          blurRadius: 10,
                           offset: const Offset(0, 3),
                         )
                       ],
@@ -168,32 +154,33 @@ class _HomeScreenState extends State<HomeScreen> {
                     alignment: Alignment.center,
                     child: Text(
                       initial,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
+                      style: GoogleFonts.dmSans(
+                        color: AppColors.asphalt,
+                        fontSize: 20,
                         fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Welcome, $name!',
-                          style: const TextStyle(
-                            fontSize: 18,
+                          'Welcome, $name',
+                          style: GoogleFonts.dmSans(
+                            fontSize: 17,
                             fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
+                            color: AppColors.paper,
                           ),
                         ),
-                        const Text(
-                          'Fleet Driver',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Color(0xFF94A3B8),
+                        Text(
+                          'FLEET DRIVER',
+                          style: GoogleFonts.jetBrainsMono(
+                            fontSize: 10,
+                            color: AppColors.teal,
                             fontWeight: FontWeight.w600,
+                            letterSpacing: 1.4,
                           ),
                         ),
                       ],
@@ -201,223 +188,175 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   IconButton(
                     onPressed: _handleLogout,
-                    icon: const Icon(Icons.logout_rounded, color: Color(0xFF64748B)),
-                    tooltip: 'Logout',
+                    icon: Icon(Icons.logout_rounded, color: AppColors.paper.withValues(alpha: 0.5)),
+                    tooltip: 'Log out',
                   )
                 ],
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 22),
 
-              // Active Job status updater section (React Native status tracking logic integrated)
-              if (activeTrip != null) ...[
-                Card(
-                  color: Colors.white,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: Color(0xFFE2E8F0)),
+              if (activeTrip != null)
+                _buildActiveJobCard(activeTrip, currentStatus, currentIdx, nextStep)
+              else
+                _buildEmptyState(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActiveJobCard(
+    Trip activeTrip,
+    String currentStatus,
+    int currentIdx,
+    Map<String, String>? nextStep,
+  ) {
+    final bool isDone = currentStatus == 'completed';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.teal.withValues(alpha: 0.10),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: InkWell(
+        onTap: () => _navigateToDetail(activeTrip),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(18.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'ACTIVE JOB',
+                    style: GoogleFonts.jetBrainsMono(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.asphalt.withValues(alpha: 0.4),
+                      letterSpacing: 1.4,
+                    ),
                   ),
-                  elevation: 0,
-                  child: InkWell(
-                    onTap: () => _navigateToDetail(activeTrip),
-                    borderRadius: BorderRadius.circular(16),
-                    child: Padding(
-                      padding: const EdgeInsets.all(16.0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isDone ? AppColors.tealDeep : AppColors.teal.withValues(alpha: 0.14),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      currentStatus.toUpperCase(),
+                      style: GoogleFonts.jetBrainsMono(
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: isDone ? Colors.white : AppColors.tealDeep,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Route: ${activeTrip.pickupLocations[0].city} → ${activeTrip.dropoffLocations[0].city}',
+                style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.asphalt),
+              ),
+              Text(
+                'Commodity: ${activeTrip.cargoDetails.commodity} (${activeTrip.cargoDetails.weight})',
+                style: GoogleFonts.dmSans(fontSize: 12, color: AppColors.asphalt.withValues(alpha: 0.55)),
+              ),
+              const SizedBox(height: 18),
+
+              // Route progress line
+              Row(
+                children: List.generate(statusFlow.length, (index) {
+                  final bool isCompleted = index <= currentIdx;
+                  final bool isCurrent = index == currentIdx;
+                  return Expanded(
+                    child: Row(
                       children: [
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text(
-                              'Active Job',
-                              style: const TextStyle(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                              decoration: BoxDecoration(
-                                color: currentStatus == 'completed'
-                                    ? const Color(0xFFF0FDF4)
-                                    : const Color(0xFFEDE9FE),
-                                borderRadius: BorderRadius.circular(20),
-                              ),
-                              child: Text(
-                                currentStatus.toUpperCase(),
-                                style: TextStyle(
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w800,
-                                  color: currentStatus == 'completed'
-                                      ? const Color(0xFF16A34A)
-                                      : const Color(0xFF4F46E5),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'Route: ${activeTrip.pickupLocations[0].city} ➜ ${activeTrip.dropoffLocations[0].city}',
-                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF475569)),
-                        ),
-                        Text(
-                          'Commodity: ${activeTrip.cargoDetails.commodity} (${activeTrip.cargoDetails.weight})',
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Visual Status Line Indicator
-                        Row(
-                          children: List.generate(statusFlow.length, (index) {
-                            final bool isCompleted = index <= currentIdx;
-                            final bool isCurrent = index == currentIdx;
-                            return Expanded(
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 12,
-                                    height: 12,
-                                    decoration: BoxDecoration(
-                                      color: isCompleted
-                                          ? (isCurrent ? const Color(0xFF4F46E5) : const Color(0xFF10B981))
-                                          : const Color(0xFFE2E8F0),
-                                      shape: BoxShape.circle,
-                                    ),
-                                  ),
-                                  if (index < statusFlow.length - 1)
-                                    Expanded(
-                                      child: Container(
-                                        height: 3,
-                                        color: index < currentIdx ? const Color(0xFF10B981) : const Color(0xFFE2E8F0),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            );
-                          }),
-                        ),
-                        const SizedBox(height: 16),
-
-                        // Action Button to update status step-by-step
-                        SizedBox(
-                          width: double.infinity,
-                          height: 48,
-                          child: ElevatedButton.icon(
-                            onPressed: () => _navigateToDetail(activeTrip),
-                            icon: Icon(
-                              nextStep != null ? Icons.navigation : Icons.check_circle,
-                              color: Colors.white,
-                              size: 18,
-                            ),
-                            label: Text(
-                              nextStep != null
-                                  ? 'TAP TO UPDATE: ${nextStep['label']!.toUpperCase()}'
-                                  : 'TRIP COMPLETED',
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
-                            ),
-                            style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF97316),
-                              disabledBackgroundColor: const Color(0xFF10B981),
-                              foregroundColor: Colors.white,
-                              disabledForegroundColor: Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              elevation: nextStep != null ? 3 : 0,
-                              shadowColor: const Color(0xFFF97316).withOpacity(0.35),
-                            ),
+                        Container(
+                          width: isCurrent ? 12 : 9,
+                          height: isCurrent ? 12 : 9,
+                          decoration: BoxDecoration(
+                            color: isCompleted ? AppColors.teal : AppColors.asphalt.withValues(alpha: 0.12),
+                            shape: BoxShape.circle,
+                            border: isCurrent ? Border.all(color: AppColors.tealDeep, width: 2) : null,
                           ),
                         ),
+                        if (index < statusFlow.length - 1)
+                          Expanded(
+                            child: Container(
+                              height: 2.5,
+                              color: index < currentIdx ? AppColors.teal : AppColors.asphalt.withValues(alpha: 0.10),
+                            ),
+                          ),
                       ],
                     ),
+                  );
+                }),
+              ),
+              const SizedBox(height: 18),
+
+              SizedBox(
+                width: double.infinity,
+                height: 50,
+                child: ElevatedButton.icon(
+                  onPressed: () => _navigateToDetail(activeTrip),
+                  icon: Icon(
+                    nextStep != null ? Icons.arrow_forward_rounded : Icons.check_circle,
+                    size: 18,
+                  ),
+                  label: Text(
+                    nextStep != null
+                        ? 'NEXT: ${nextStep['label']!.toUpperCase()}'
+                        : 'TRIP COMPLETED',
+                    style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 12.5, letterSpacing: 0.4),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: nextStep != null ? AppColors.teal : AppColors.tealDeep,
+                    foregroundColor: nextStep != null ? AppColors.asphalt : Colors.white,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    elevation: 0,
                   ),
                 ),
               ),
             ],
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
-
-  Widget _buildSummaryStat(String label, String val, Color valColor) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
-        ),
-        const SizedBox(height: 2),
-        Text(
-          val,
-          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: valColor),
-        ),
-      ],
     );
   }
 
-  void _showJobDetails(BuildContext context, Trip trip) {
-    showDialog(
-      context: context,
-      builder: (context) {
-        return Dialog(
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      trip.tripId,
-                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
-                    ),
-                    IconButton(
-                      icon: const Icon(Icons.close),
-                      onPressed: () => Navigator.pop(context),
-                    )
-                  ],
-                ),
-                const Divider(),
-                const SizedBox(height: 8),
-                _buildPopupDetailRow('Status', trip.tripStatus.toUpperCase()),
-                _buildPopupDetailRow('Commodity', trip.cargoDetails.commodity),
-                _buildPopupDetailRow('Weight', trip.cargoDetails.weight),
-                _buildPopupDetailRow('Loading Date', formatDate(trip.cargoDetails.loadingDate)),
-                _buildPopupDetailRow('Pickup Address', trip.pickupLocations[0].address),
-                _buildPopupDetailRow('Dropoff Address', trip.dropoffLocations[0].address),
-                const SizedBox(height: 8),
-              ],
-            ),
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildPopupDetailRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4.0),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildEmptyState() {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 24),
+      decoration: BoxDecoration(
+        color: AppColors.asphaltPanel,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.teal.withValues(alpha: 0.14)),
+      ),
+      child: Column(
         children: [
-          SizedBox(
-            width: 100,
-            child: Text(
-              label,
-              style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF64748B), fontSize: 12),
-            ),
+          Icon(Icons.local_shipping_outlined, color: AppColors.teal.withValues(alpha: 0.6), size: 32),
+          const SizedBox(height: 14),
+          Text(
+            'No active job',
+            style: GoogleFonts.dmSans(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.paper),
           ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w700, color: Color(0xFF0F172A), fontSize: 12),
-            ),
+          const SizedBox(height: 6),
+          Text(
+            'Dispatch hasn\'t assigned your next route yet. Check back soon.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.dmSans(fontSize: 12.5, color: AppColors.paper.withValues(alpha: 0.5)),
           ),
         ],
       ),

@@ -1,5 +1,14 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
+import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
+
+const _asphalt = AppColors.asphalt;
+const _asphaltPanel = AppColors.asphaltPanel;
+const _paper = AppColors.paper;
+const _teal = AppColors.teal;
+const _tealDeep = AppColors.tealDeep;
+const _warn = AppColors.warn;
 
 class LoginScreen extends StatefulWidget {
   final AuthState authState;
@@ -10,26 +19,66 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> {
-  final TextEditingController _phoneController = TextEditingController();
+class _LoginScreenState extends State<LoginScreen>
+    with TickerProviderStateMixin {
+  final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   bool _isLoading = false;
+  bool _obscurePassword = true;
   String? _errorMessage;
+
+  late final AnimationController _introController;
+  late final Animation<double> _routeProgress;
+  late final Animation<double> _fadeUp;
+  late final AnimationController _dotController;
+  late final AnimationController _pulseController;
+
+  bool get _reduceMotion => MediaQuery.of(context).disableAnimations;
+
+  @override
+  void initState() {
+    super.initState();
+    _introController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    )..forward();
+    _routeProgress = CurvedAnimation(
+      parent: _introController,
+      curve: const Interval(0.0, 0.7, curve: Curves.easeOutCubic),
+    );
+    _fadeUp = CurvedAnimation(
+      parent: _introController,
+      curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
+    );
+    _dotController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 400),
+    );
+  }
 
   @override
   void dispose() {
-    _phoneController.dispose();
+    _emailController.dispose();
     _passwordController.dispose();
+    _introController.dispose();
+    _dotController.dispose();
+    _pulseController.dispose();
     super.dispose();
   }
 
   Future<void> _handleLogin() async {
-    final phone = _phoneController.text.trim();
+    final email = _emailController.text.trim();
     final password = _passwordController.text;
 
-    if (phone.isEmpty || password.isEmpty) {
+    _pulseController.forward(from: 0);
+
+    if (email.isEmpty || password.isEmpty) {
       setState(() {
-        _errorMessage = "Please enter phone and password.";
+        _errorMessage = "Please enter email and password.";
       });
       return;
     }
@@ -39,7 +88,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _errorMessage = null;
     });
 
-    bool success = await widget.authState.login(phone, password);
+    bool success = await widget.authState.login(email, password);
 
     if (mounted) {
       setState(() {
@@ -47,7 +96,7 @@ class _LoginScreenState extends State<LoginScreen> {
       });
       if (!success) {
         setState(() {
-          _errorMessage = "Invalid credentials. Try default password: 123456";
+          _errorMessage = "Invalid credentials.";
         });
       }
     }
@@ -56,195 +105,21 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9), // #f1f5f9
-      body: Center(
+      backgroundColor: _asphalt,
+      body: SafeArea(
         child: SingleChildScrollView(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 28.0),
+            padding: const EdgeInsets.symmetric(horizontal: 26.0),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // Logo
-                Container(
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF97316), // #f97316
-                    borderRadius: BorderRadius.circular(20),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFFF97316).withOpacity(0.4),
-                        blurRadius: 12,
-                        offset: const Offset(0, 4),
-                      )
-                    ],
-                  ),
-                  alignment: Alignment.center,
-                  child: const Text(
-                    'FT',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 22,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 18),
-                // Title
-                const Text(
-                  'Driver Login',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A), // #0f172a
-                  ),
-                ),
-                const SizedBox(height: 4),
-                // Subtitle
-                const Text(
-                  'FleetTrack · Driver App',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Color(0xFF94A3B8), // #94a3b8
-                    letterSpacing: 1.0,
-                  ),
-                ),
-                const SizedBox(height: 36),
-
-                // Form Card
-                Container(
-                  width: double.infinity,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: const Color(0xFFE2E8F0)), // #e2e8f0
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.02),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
-                      )
-                    ],
-                  ),
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      // Form fields Label
-                      const Text(
-                        'Phone Number',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569), // #475569
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _phoneController,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          hintText: 'Enter phone number',
-                          hintStyle: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14),
-                          fillColor: Colors.white,
-                          filled: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFF97316), width: 1.5),
-                          ),
-                        ),
-                        style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(height: 16),
-
-                      const Text(
-                        'Password',
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Color(0xFF475569),
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      TextField(
-                        controller: _passwordController,
-                        obscureText: true,
-                        decoration: InputDecoration(
-                          hintText: 'Enter password',
-                          hintStyle: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 14),
-                          fillColor: Colors.white,
-                          filled: true,
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFE2E8F0), width: 1.5),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: const BorderSide(color: Color(0xFFF97316), width: 1.5),
-                          ),
-                        ),
-                        style: const TextStyle(fontSize: 14, color: Color(0xFF0F172A)),
-                      ),
-                      const SizedBox(height: 8),
-
-                      if (_errorMessage != null) ...[
-                        Text(
-                          _errorMessage!,
-                          style: const TextStyle(color: Colors.red, fontSize: 12, fontWeight: FontWeight.w600),
-                        ),
-                        const SizedBox(height: 8),
-                      ],
-
-                      const SizedBox(height: 12),
-
-                      // Login Button
-                      SizedBox(
-                        width: double.infinity,
-                        height: 50,
-                        child: ElevatedButton(
-                          onPressed: _isLoading ? null : _handleLogin,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFFF97316),
-                            foregroundColor: Colors.white,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            elevation: 4,
-                            shadowColor: const Color(0xFFF97316).withOpacity(0.35),
-                          ),
-                          child: _isLoading
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Text(
-                                  'Login',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 24),
-                // Helper Info
-                const Text(
-                  'Hint: Use a driver phone number & password "123456"',
-                  style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11, fontStyle: FontStyle.italic),
-                ),
+                const SizedBox(height: 28),
+                _buildHeader(),
+                const SizedBox(height: 28),
+                _buildCard(),
+                const SizedBox(height: 22),
+                _buildStatusPill(),
+                const SizedBox(height: 28),
               ],
             ),
           ),
@@ -252,4 +127,340 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  Widget _buildHeader() {
+    return FadeTransition(
+      opacity: _fadeUp,
+      child: SlideTransition(
+        position: _fadeUp.drive(
+          Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                AnimatedBuilder(
+                  animation: _dotController,
+                  builder: (context, _) => Container(
+                    width: 6,
+                    height: 6,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Color.lerp(_teal, _tealDeep, _dotController.value),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  'SHIFT LOG · DRIVER ACCESS',
+                  style: GoogleFonts.jetBrainsMono(
+                    color: _teal,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    letterSpacing: 2.2,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            AnimatedBuilder(
+              animation: _routeProgress,
+              builder: (context, _) => CustomPaint(
+                size: const Size(double.infinity, 10),
+                painter: _RouteLinePainter(
+                  progress: _reduceMotion ? 1.0 : _routeProgress.value,
+                  color: _teal,
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'ON THE',
+              style: GoogleFonts.bebasNeue(
+                color: _paper,
+                fontSize: 52,
+                height: 0.95,
+                letterSpacing: 1.0,
+              ),
+            ),
+            Text(
+              'ROAD.',
+              style: GoogleFonts.bebasNeue(
+                color: _teal,
+                fontSize: 52,
+                height: 0.95,
+                letterSpacing: 1.0,
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Sign in with your registered email to start your shift.',
+              style: GoogleFonts.dmSans(
+                color: _paper.withValues(alpha: 0.6),
+                fontSize: 13.5,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCard() {
+    return FadeTransition(
+      opacity: _fadeUp,
+      child: Container(
+        padding: const EdgeInsets.all(22),
+        decoration: BoxDecoration(
+          color: _paper,
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: _teal.withValues(alpha: 0.12),
+              blurRadius: 28,
+              offset: const Offset(0, 14),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildFieldLabel('EMAIL'),
+            const SizedBox(height: 6),
+            _buildTextField(
+              controller: _emailController,
+              hint: 'you@example.com',
+              obscure: false,
+              keyboardType: TextInputType.emailAddress,
+              autofillName: 'driver-login-email',
+            ),
+            const SizedBox(height: 16),
+            _buildFieldLabel('PASSWORD'),
+            const SizedBox(height: 6),
+            _buildTextField(
+              controller: _passwordController,
+              hint: 'Enter password',
+              obscure: _obscurePassword,
+              keyboardType: TextInputType.text,
+              autofillName: 'driver-login-password',
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                  color: _asphalt.withValues(alpha: 0.4),
+                  size: 20,
+                ),
+                onPressed: () {
+                  setState(() {
+                    _obscurePassword = !_obscurePassword;
+                  });
+                },
+              ),
+            ),
+            if (_errorMessage != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                _errorMessage!,
+                style: GoogleFonts.dmSans(
+                  color: _warn,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            const SizedBox(height: 18),
+            _buildLoginButton(),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildFieldLabel(String text) {
+    return Text(
+      text,
+      style: GoogleFonts.jetBrainsMono(
+        fontSize: 10.5,
+        fontWeight: FontWeight.w600,
+        color: _asphalt.withValues(alpha: 0.55),
+        letterSpacing: 1.4,
+      ),
+    );
+  }
+
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    required bool obscure,
+    required TextInputType keyboardType,
+    required String autofillName,
+    Widget? suffixIcon,
+  }) {
+    return TextField(
+      controller: controller,
+      obscureText: obscure,
+      keyboardType: keyboardType,
+      autocorrect: false,
+      decoration: InputDecoration(
+        hintText: hint,
+        hintStyle: GoogleFonts.dmSans(
+          color: _asphalt.withValues(alpha: 0.28),
+          fontSize: 14,
+        ),
+        filled: true,
+        fillColor: Colors.white,
+        suffixIcon: suffixIcon,
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: _asphalt.withValues(alpha: 0.10)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: const BorderSide(color: _teal, width: 1.6),
+        ),
+      ),
+      style: GoogleFonts.dmSans(fontSize: 14, color: _asphalt),
+    );
+  }
+
+  Widget _buildLoginButton() {
+    return AnimatedBuilder(
+      animation: _pulseController,
+      builder: (context, child) {
+        final glow = Curves.easeOut.transform(
+          1 - (_pulseController.value - 0.0).abs(),
+        );
+        return Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            boxShadow: [
+              BoxShadow(
+                color: _teal.withValues(alpha: 0.35 * glow * (1 - _pulseController.value)),
+                blurRadius: 24 * _pulseController.value,
+                spreadRadius: 2 * _pulseController.value,
+              ),
+            ],
+          ),
+          child: child,
+        );
+      },
+      child: SizedBox(
+        width: double.infinity,
+        height: 52,
+        child: ElevatedButton(
+          onPressed: _isLoading ? null : _handleLogin,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _teal,
+            disabledBackgroundColor: _teal.withValues(alpha: 0.6),
+            foregroundColor: _asphalt,
+            elevation: 0,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          child: _isLoading
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    color: _asphalt,
+                    strokeWidth: 2.4,
+                  ),
+                )
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      'START SHIFT',
+                      style: GoogleFonts.dmSans(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.6,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.arrow_forward_rounded, size: 18),
+                  ],
+                ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildStatusPill() {
+    return FadeTransition(
+      opacity: _fadeUp,
+      child: Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          decoration: BoxDecoration(
+            color: _asphaltPanel,
+            borderRadius: BorderRadius.circular(999),
+            border: Border.all(color: _teal.withValues(alpha: 0.18)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedBuilder(
+                animation: _dotController,
+                builder: (context, _) => Container(
+                  width: 6,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _teal.withValues(
+                      alpha: 0.4 + (0.6 * _dotController.value),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                'Fleet systems online',
+                style: GoogleFonts.jetBrainsMono(
+                  color: _paper.withValues(alpha: 0.55),
+                  fontSize: 10.5,
+                  letterSpacing: 0.8,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// Draws a route line that plots itself left-to-right, with a small
+// "current position" dot riding the leading edge while it draws.
+class _RouteLinePainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  _RouteLinePainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final y = size.height / 2;
+    final endX = size.width * progress;
+
+    final linePaint = Paint()
+      ..shader = LinearGradient(
+        colors: [color.withValues(alpha: 0.0), color],
+      ).createShader(Rect.fromLTWH(0, 0, endX, size.height))
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawLine(Offset(0, y), Offset(endX, y), linePaint);
+
+    if (progress > 0.02 && progress < 1.0) {
+      canvas.drawCircle(Offset(endX, y), 3.5, Paint()..color = color);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RouteLinePainter oldDelegate) =>
+      oldDelegate.progress != progress || oldDelegate.color != color;
 }

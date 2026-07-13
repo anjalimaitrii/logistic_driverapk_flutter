@@ -1,10 +1,12 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:logistic_driverapk_flutter/models/trip.dart';
 import 'package:logistic_driverapk_flutter/services/api_service.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
+import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
 final List<Map<String, String>> statusFlow = [
   {'id': 'started', 'label': 'Trip Start'},
@@ -56,18 +58,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     try {
       final date = DateTime.parse(dateStr);
       final months = [
-        'Jan',
-        'Feb',
-        'Mar',
-        'Apr',
-        'May',
-        'Jun',
-        'Jul',
-        'Aug',
-        'Sep',
-        'Oct',
-        'Nov',
-        'Dec',
+        'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
       ];
       return "${date.day.toString().padLeft(2, '0')} ${months[date.month - 1]}";
     } catch (_) {
@@ -87,10 +79,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       context: context,
       builder: (BuildContext ctx) {
         return Dialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20.0),
-          ),
-          backgroundColor: Colors.white,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.0)),
+          backgroundColor: AppColors.paper,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -98,33 +88,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               children: [
                 Container(
                   padding: const EdgeInsets.all(12),
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFFEE2E2),
+                  decoration: BoxDecoration(
+                    color: AppColors.teal.withValues(alpha: 0.14),
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(
-                    Icons.info_outline,
-                    color: Color(0xFFEF4444),
-                    size: 36,
-                  ),
+                  child: const Icon(Icons.navigation_rounded, color: AppColors.tealDeep, size: 36),
                 ),
                 const SizedBox(height: 16),
                 Text(
                   label,
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF0F172A),
-                  ),
+                  style: GoogleFonts.dmSans(fontSize: 18, fontWeight: FontWeight.w800, color: AppColors.asphalt),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   'Mark trip status as "$label"?',
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    color: Color(0xFF64748B),
-                  ),
+                  style: GoogleFonts.dmSans(fontSize: 14, color: AppColors.asphalt.withValues(alpha: 0.6)),
                 ),
                 const SizedBox(height: 24),
                 Row(
@@ -133,13 +112,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                       child: TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
                         style: TextButton.styleFrom(
-                          foregroundColor: const Color(0xFF64748B),
+                          foregroundColor: AppColors.asphalt.withValues(alpha: 0.5),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                        child: Text('Cancel', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -147,18 +123,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                       child: ElevatedButton(
                         onPressed: () => Navigator.pop(ctx, true),
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF97316),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
+                          backgroundColor: AppColors.teal,
+                          foregroundColor: AppColors.asphalt,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           elevation: 0,
                         ),
-                        child: const Text(
-                          'Confirm',
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
+                        child: Text('Confirm', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                       ),
                     ),
                   ],
@@ -189,7 +160,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.paper,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -219,32 +190,24 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                           width: 44,
                           height: 44,
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFEDD5),
+                            color: AppColors.teal.withValues(alpha: 0.16),
                             borderRadius: BorderRadius.circular(12),
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(Icons.arrow_downward, color: Color(0xFFEA580C), size: 24),
+                          child: const Icon(Icons.arrow_downward, color: AppColors.tealDeep, size: 24),
                         ),
                         const SizedBox(width: 14),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
+                            Text(
                               'Cargo Offloading Receipt',
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w800,
-                                color: Color(0xFF0F172A),
-                              ),
+                              style: GoogleFonts.dmSans(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.asphalt),
                             ),
                             const SizedBox(height: 2),
                             Text(
                               'Active Job',
-                              style: const TextStyle(
-                                fontSize: 11,
-                                color: Color(0xFF94A3B8),
-                                fontWeight: FontWeight.w600,
-                              ),
+                              style: GoogleFonts.jetBrainsMono(fontSize: 11, color: AppColors.asphalt.withValues(alpha: 0.4), fontWeight: FontWeight.w600),
                             ),
                           ],
                         ),
@@ -254,14 +217,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'DELIVERY ORDERS',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF94A3B8),
-                            letterSpacing: 1.0,
-                          ),
+                          style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.asphalt.withValues(alpha: 0.4), letterSpacing: 1.0),
                         ),
                         TextButton(
                           onPressed: () {
@@ -269,7 +227,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               deliveryOrders.add("");
                             });
                           },
-                          child: const Text('+ Add', style: TextStyle(color: Color(0xFFF97316), fontWeight: FontWeight.w700, fontSize: 12)),
+                          child: Text('+ Add', style: GoogleFonts.dmSans(color: AppColors.tealDeep, fontWeight: FontWeight.w700, fontSize: 12)),
                         ),
                       ],
                     ),
@@ -282,27 +240,31 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               child: TextField(
                                 decoration: InputDecoration(
                                   hintText: 'DO #${index + 1}',
-                                  hintStyle: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                                  hintStyle: GoogleFonts.dmSans(color: AppColors.asphalt.withValues(alpha: 0.28), fontSize: 13),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                   filled: true,
-                                  fillColor: const Color(0xFFF8FAFC),
+                                  fillColor: Colors.white,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
                                   ),
                                 ),
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                style: GoogleFonts.dmSans(fontSize: 13, color: AppColors.asphalt),
                                 onChanged: (val) => deliveryOrders[index] = val,
                               ),
                             ),
                             if (deliveryOrders.length > 1) ...[
                               const SizedBox(width: 8),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.redAccent, size: 18),
+                                icon: const Icon(Icons.close, color: AppColors.warn, size: 18),
                                 onPressed: () {
                                   setModalState(() {
                                     deliveryOrders.removeAt(index);
@@ -318,14 +280,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text(
+                        Text(
                           'DAMAGES',
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFFEF4444),
-                            letterSpacing: 1.0,
-                          ),
+                          style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.warn, letterSpacing: 1.0),
                         ),
                         TextButton(
                           onPressed: () {
@@ -333,7 +290,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               damages.add({"quantity": "", "amount": ""});
                             });
                           },
-                          child: const Text('+ Add', style: TextStyle(color: Color(0xFFEF4444), fontWeight: FontWeight.w700, fontSize: 12)),
+                          child: Text('+ Add', style: GoogleFonts.dmSans(color: AppColors.warn, fontWeight: FontWeight.w700, fontSize: 12)),
                         ),
                       ],
                     ),
@@ -347,20 +304,24 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               child: TextField(
                                 decoration: InputDecoration(
                                   hintText: 'Qty (e.g. 2 bags)',
-                                  hintStyle: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                                  hintStyle: GoogleFonts.dmSans(color: AppColors.asphalt.withValues(alpha: 0.28), fontSize: 13),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                   filled: true,
-                                  fillColor: const Color(0xFFF8FAFC),
+                                  fillColor: Colors.white,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
                                   ),
                                 ),
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                style: GoogleFonts.dmSans(fontSize: 13, color: AppColors.asphalt),
                                 onChanged: (val) => damages[index]["quantity"] = val,
                               ),
                             ),
@@ -370,20 +331,24 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                               child: TextField(
                                 decoration: InputDecoration(
                                   hintText: 'Value (e.g. 5000)',
-                                  hintStyle: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 13),
+                                  hintStyle: GoogleFonts.dmSans(color: AppColors.asphalt.withValues(alpha: 0.28), fontSize: 13),
                                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                                   filled: true,
-                                  fillColor: const Color(0xFFF8FAFC),
+                                  fillColor: Colors.white,
                                   border: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
                                   ),
                                   enabledBorder: OutlineInputBorder(
                                     borderRadius: BorderRadius.circular(12),
-                                    borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+                                    borderSide: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.10)),
+                                  ),
+                                  focusedBorder: OutlineInputBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    borderSide: const BorderSide(color: AppColors.teal, width: 1.5),
                                   ),
                                 ),
-                                style: const TextStyle(fontSize: 13, color: Color(0xFF0F172A)),
+                                style: GoogleFonts.dmSans(fontSize: 13, color: AppColors.asphalt),
                                 keyboardType: TextInputType.number,
                                 onChanged: (val) => damages[index]["amount"] = val,
                               ),
@@ -391,7 +356,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                             if (damages.length > 1) ...[
                               const SizedBox(width: 8),
                               IconButton(
-                                icon: const Icon(Icons.close, color: Colors.redAccent, size: 18),
+                                icon: const Icon(Icons.close, color: AppColors.warn, size: 18),
                                 onPressed: () {
                                   setModalState(() {
                                     damages.removeAt(index);
@@ -404,14 +369,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                       );
                     }),
                     const SizedBox(height: 16),
-                    const Text(
+                    Text(
                       'PHOTOS / DOCUMENT ATTACHMENTS',
-                      style: TextStyle(
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF94A3B8),
-                        letterSpacing: 1.0,
-                      ),
+                      style: GoogleFonts.jetBrainsMono(fontSize: 10, fontWeight: FontWeight.w700, color: AppColors.asphalt.withValues(alpha: 0.4), letterSpacing: 1.0),
                     ),
                     const SizedBox(height: 10),
                     if (selectedImages.isNotEmpty) ...[
@@ -453,7 +413,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                                       child: Container(
                                         padding: const EdgeInsets.all(2),
                                         decoration: const BoxDecoration(
-                                          color: Colors.redAccent,
+                                          color: AppColors.warn,
                                           shape: BoxShape.circle,
                                         ),
                                         child: const Icon(Icons.close, color: Colors.white, size: 12),
@@ -507,8 +467,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                       icon: const Icon(Icons.add_a_photo, size: 16),
                       label: const Text('Add Photo / Receipt', style: TextStyle(fontSize: 12)),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF475569),
-                        side: const BorderSide(color: Color(0xFFCBD5E1)),
+                        foregroundColor: AppColors.asphalt.withValues(alpha: 0.6),
+                        side: BorderSide(color: AppColors.asphalt.withValues(alpha: 0.18)),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                       ),
                     ),
@@ -519,10 +479,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                           child: TextButton(
                             onPressed: isSubmitting ? null : () => Navigator.pop(context),
                             style: TextButton.styleFrom(
-                              foregroundColor: const Color(0xFF64748B),
+                              foregroundColor: AppColors.asphalt.withValues(alpha: 0.5),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
-                            child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.w700)),
+                            child: Text('Cancel', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -573,8 +533,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                                     }
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFF97316),
-                              foregroundColor: Colors.white,
+                              backgroundColor: AppColors.teal,
+                              foregroundColor: AppColors.asphalt,
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               padding: const EdgeInsets.symmetric(vertical: 14),
                               elevation: 0,
@@ -583,9 +543,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                                 ? const SizedBox(
                                     width: 18,
                                     height: 18,
-                                    child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                                    child: CircularProgressIndicator(color: AppColors.asphalt, strokeWidth: 2),
                                   )
-                                : const Text('Confirm', style: TextStyle(fontWeight: FontWeight.w700)),
+                                : Text('Confirm', style: GoogleFonts.dmSans(fontWeight: FontWeight.w700)),
                           ),
                         ),
                       ],
@@ -615,7 +575,9 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       (step) => step['id'] == currentStatus,
     );
 
-    // Build the grid of step controls (Matching RN 7-button layout logic)
+    // Build the grid of step controls (done/current pairs share a row; the
+    // active + next steps each get their own full-width row so they read
+    // as the two things that actually matter right now).
     List<Widget> rows = [];
     int i = 0;
     while (i < statusFlow.length) {
@@ -624,7 +586,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
 
       if (stepState == StepProgressState.active ||
           stepState == StepProgressState.next) {
-        // Full width row
         rows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 10.0),
@@ -633,7 +594,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         );
         i++;
       } else {
-        // Look ahead for another step that is also done or future to pair them
         if (i + 1 < statusFlow.length) {
           final nextStep = statusFlow[i + 1];
           final nextState = _getStepState(i + 1, currentIdx);
@@ -647,9 +607,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   children: [
                     Expanded(child: _buildStatusBtn(step, i, stepState)),
                     const SizedBox(width: 10),
-                    Expanded(
-                      child: _buildStatusBtn(nextStep, i + 1, nextState),
-                    ),
+                    Expanded(child: _buildStatusBtn(nextStep, i + 1, nextState)),
                   ],
                 ),
               ),
@@ -658,7 +616,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             continue;
           }
         }
-        // Single fallback row
         rows.add(
           Padding(
             padding: const EdgeInsets.only(bottom: 10.0),
@@ -670,26 +627,18 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF1F5F9),
+      backgroundColor: AppColors.asphalt,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.asphalt,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Trip Details',
-          style: TextStyle(
-            fontWeight: FontWeight.w800,
-            color: Color(0xFF0F172A),
-            fontSize: 16,
-          ),
+          style: GoogleFonts.dmSans(fontWeight: FontWeight.w800, color: AppColors.paper, fontSize: 16),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: Color(0xFF94A3B8)),
+          icon: const Icon(Icons.arrow_back, color: AppColors.teal),
           onPressed: () => Navigator.pop(context),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1.0),
-          child: Container(color: const Color(0xFFE2E8F0), height: 1.0),
         ),
       ),
       body: Scrollbar(
@@ -699,9 +648,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             // Details Card
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.paper,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               padding: const EdgeInsets.all(16.0),
               margin: const EdgeInsets.only(bottom: 16),
@@ -711,34 +659,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text(
+                      Text(
                         'TRIP DETAILS',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF94A3B8),
-                          letterSpacing: 1.2,
-                        ),
+                        style: GoogleFonts.jetBrainsMono(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.asphalt.withValues(alpha: 0.4), letterSpacing: 1.2),
                       ),
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 3,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                         decoration: BoxDecoration(
-                          color: currentStatus == 'completed'
-                              ? const Color(0xFFF0FDF4)
-                              : const Color(0xFFEDE9FE),
+                          color: currentStatus == 'completed' ? AppColors.tealDeep : AppColors.teal.withValues(alpha: 0.14),
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
                           currentStatus.toUpperCase(),
-                          style: TextStyle(
+                          style: GoogleFonts.jetBrainsMono(
                             fontSize: 8,
-                            fontWeight: FontWeight.w800,
-                            color: currentStatus == 'completed'
-                                ? const Color(0xFF16A34A)
-                                : const Color(0xFF4F46E5),
+                            fontWeight: FontWeight.w700,
+                            color: currentStatus == 'completed' ? Colors.white : AppColors.tealDeep,
                           ),
                         ),
                       ),
@@ -748,7 +684,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   _buildDetailRow(
                     Icons.location_on,
                     'Route',
-                    '${currentTrip.pickupLocations[0].city} ➜ ${currentTrip.dropoffLocations[0].city}',
+                    '${currentTrip.pickupLocations[0].city} → ${currentTrip.dropoffLocations[0].city}',
                   ),
                   _buildDetailRow(
                     Icons.local_shipping,
@@ -767,9 +703,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             // Controls Title
             Container(
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: AppColors.paper,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
               ),
               padding: const EdgeInsets.all(16.0),
               margin: const EdgeInsets.only(bottom: 16),
@@ -779,35 +714,25 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEDE9FE),
+                      color: AppColors.teal.withValues(alpha: 0.16),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
-                    child: const Text('⚡', style: TextStyle(fontSize: 18)),
+                    child: const Icon(Icons.bolt_rounded, color: AppColors.tealDeep, size: 20),
                   ),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: const [
+                      children: [
                         Text(
                           'UPDATE STATUS',
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: Color(0xFF0F172A),
-                            letterSpacing: 0.5,
-                          ),
+                          style: GoogleFonts.dmSans(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.asphalt, letterSpacing: 0.3),
                         ),
-                        SizedBox(height: 2),
+                        const SizedBox(height: 2),
                         Text(
                           'ACTIVE CONTROLS',
-                          style: TextStyle(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF94A3B8),
-                            letterSpacing: 1.5,
-                          ),
+                          style: GoogleFonts.jetBrainsMono(fontSize: 9, fontWeight: FontWeight.w600, color: AppColors.asphalt.withValues(alpha: 0.35), letterSpacing: 1.3),
                         ),
                       ],
                     ),
@@ -816,7 +741,6 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
               ),
             ),
 
-            // 7 Buttons List
             ...rows,
           ],
         ),
@@ -824,40 +748,25 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  Widget _buildDetailRow(
-    IconData icon,
-    String label,
-    String value, {
-    bool isHighlight = false,
-  }) {
+  Widget _buildDetailRow(IconData icon, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 16, color: const Color(0xFF94A3B8)),
+          Icon(icon, size: 16, color: AppColors.asphalt.withValues(alpha: 0.35)),
           const SizedBox(width: 8),
           SizedBox(
             width: 100,
             child: Text(
               label,
-              style: const TextStyle(
-                fontWeight: FontWeight.w700,
-                color: Color(0xFF64748B),
-                fontSize: 12,
-              ),
+              style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, color: AppColors.asphalt.withValues(alpha: 0.5), fontSize: 12),
             ),
           ),
           Expanded(
             child: Text(
               value,
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                color: isHighlight
-                    ? const Color(0xFFF97316)
-                    : const Color(0xFF0F172A),
-                fontSize: 12,
-              ),
+              style: GoogleFonts.dmSans(fontWeight: FontWeight.w800, color: AppColors.asphalt, fontSize: 12),
             ),
           ),
         ],
@@ -865,35 +774,33 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  Widget _buildStatusBtn(
-    Map<String, String> step,
-    int idx,
-    StepProgressState state,
-  ) {
+  Widget _buildStatusBtn(Map<String, String> step, int idx, StepProgressState state) {
     final isDone = state == StepProgressState.done;
     final isActive = state == StepProgressState.active;
     final isNext = state == StepProgressState.next;
 
+    // One accent family throughout — teal — differentiated by fill weight,
+    // not by hue, so "done / current / next" reads as one continuum.
     Color bgColor = Colors.white;
-    Color borderColor = const Color(0xFFE2E8F0);
-    Color contentColor = const Color(0xFF94A3B8);
-    Color subColor = const Color(0xFFCBD5E1);
+    Color borderColor = AppColors.asphalt.withValues(alpha: 0.10);
+    Color contentColor = AppColors.asphalt.withValues(alpha: 0.35);
+    Color subColor = AppColors.asphalt.withValues(alpha: 0.22);
 
     if (isDone) {
-      bgColor = const Color(0xFFF0FDF4);
-      borderColor = const Color(0xFFBBF7D0);
-      contentColor = const Color(0xFF16A34A);
-      subColor = const Color(0xFF86EFAC);
+      bgColor = AppColors.teal.withValues(alpha: 0.10);
+      borderColor = AppColors.teal.withValues(alpha: 0.35);
+      contentColor = AppColors.tealDeep;
+      subColor = AppColors.tealDeep.withValues(alpha: 0.6);
     } else if (isActive) {
-      bgColor = const Color(0xFF4F46E5);
-      borderColor = const Color(0xFF4F46E5);
-      contentColor = Colors.white;
-      subColor = const Color(0xFFC7D2FE);
+      bgColor = AppColors.asphaltPanel;
+      borderColor = AppColors.asphaltPanel;
+      contentColor = AppColors.teal;
+      subColor = AppColors.paper.withValues(alpha: 0.5);
     } else if (isNext) {
-      bgColor = const Color(0xFFF97316);
-      borderColor = const Color(0xFFF97316);
-      contentColor = Colors.white;
-      subColor = const Color(0xFFFED7AA);
+      bgColor = AppColors.teal;
+      borderColor = AppColors.teal;
+      contentColor = AppColors.asphalt;
+      subColor = AppColors.asphalt.withValues(alpha: 0.6);
     }
 
     String leadIcon = "○";
@@ -927,13 +834,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
             alignment: Alignment.center,
             child: _isUpdating && isNext
-                ? const SizedBox(
+                ? SizedBox(
                     width: 18,
                     height: 18,
-                    child: CircularProgressIndicator(
-                      color: Colors.white,
-                      strokeWidth: 2,
-                    ),
+                    child: CircularProgressIndicator(color: contentColor, strokeWidth: 2),
                   )
                 : Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -943,33 +847,19 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                         children: [
                           Text(
                             leadIcon,
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: contentColor,
-                            ),
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: contentColor),
                           ),
                           const SizedBox(width: 6),
                           Text(
                             step['label']!.toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w800,
-                              color: contentColor,
-                              letterSpacing: 1.0,
-                            ),
+                            style: GoogleFonts.dmSans(fontSize: 10, fontWeight: FontWeight.w800, color: contentColor, letterSpacing: 0.8),
                           ),
                         ],
                       ),
                       const SizedBox(height: 4),
                       Text(
                         footerText,
-                        style: TextStyle(
-                          fontSize: 8,
-                          fontWeight: FontWeight.w700,
-                          color: subColor,
-                          letterSpacing: 0.5,
-                        ),
+                        style: GoogleFonts.jetBrainsMono(fontSize: 8, fontWeight: FontWeight.w600, color: subColor, letterSpacing: 0.4),
                       ),
                     ],
                   ),

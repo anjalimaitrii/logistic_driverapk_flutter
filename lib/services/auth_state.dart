@@ -48,13 +48,13 @@ class AuthState extends ChangeNotifier {
     }
   }
 
-  Future<bool> login(String phone, String password) async {
+  Future<bool> login(String email, String password) async {
     _isLoading = true;
     notifyListeners();
 
     try {
       final res = await ApiService.instance.post('/driver-app/login', {
-        'phone': phone,
+        'email': email,
         'password': password,
       });
 
