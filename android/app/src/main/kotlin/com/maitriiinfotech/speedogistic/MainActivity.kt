@@ -1,4 +1,4 @@
-package com.example.logistic_driverapk_flutter
+package com.maitriiinfotech.speedogistic
 
 import io.flutter.embedding.android.FlutterActivity
 
