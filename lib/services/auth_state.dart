@@ -17,11 +17,13 @@ class AuthState extends ChangeNotifier {
   bool get isAuthenticated => _driver != null;
 
   Trip? get activeTrip {
-    if (_trips.isEmpty) return null;
-    return _trips.firstWhere(
-      (t) => t.tripStatus != 'completed',
-      orElse: () => _trips.first,
-    );
+    for (final t in _trips) {
+      final status = t.tripStatus.toLowerCase();
+      if (status != 'completed' && status != 'delivered') return t;
+    }
+    // Every trip is finished → no active job (home shows the empty state
+    // instead of resurrecting a completed trip back at "Trip Start").
+    return null;
   }
 
   Future<void> checkSavedAuth() async {

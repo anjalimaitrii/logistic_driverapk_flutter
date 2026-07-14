@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
@@ -107,20 +108,30 @@ class _LoginScreenState extends State<LoginScreen>
     return Scaffold(
       backgroundColor: _asphalt,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 26.0),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const SizedBox(height: 28),
-                _buildHeader(),
-                const SizedBox(height: 28),
-                _buildCard(),
-                const SizedBox(height: 22),
-                _buildStatusPill(),
-                const SizedBox(height: 28),
-              ],
+        child: LayoutBuilder(
+          builder: (context, constraints) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(26.0, 30.0, 26.0, 20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      // Centered brand block on top, form card below, status
+                      // pill pinned to the bottom edge like a system footer.
+                      _buildBrandBlock(),
+                      const SizedBox(height: 28),
+                      _buildHeadline(),
+                      const SizedBox(height: 22),
+                      _buildCard(),
+                      const Spacer(),
+                      const SizedBox(height: 22),
+                      _buildStatusPill(),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
         ),
@@ -128,7 +139,7 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildBrandBlock() {
     return FadeTransition(
       opacity: _fadeUp,
       child: SlideTransition(
@@ -136,9 +147,37 @@ class _LoginScreenState extends State<LoginScreen>
           Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero),
         ),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            // Paper chip keeps the dark logo strokes visible on the
+            // asphalt background.
+            Container(
+              width: 76,
+              height: 76,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: _paper,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: SvgPicture.asset(
+                'assets/images/logo-hd.svg',
+                fit: BoxFit.contain,
+              ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'SPEEDOGISTIC',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.bebasNeue(
+                color: _paper,
+                fontSize: 38,
+                letterSpacing: 3.2,
+                height: 1.0,
+              ),
+            ),
+            const SizedBox(height: 8),
             Row(
+              mainAxisSize: MainAxisSize.min,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 AnimatedBuilder(
                   animation: _dotController,
@@ -163,18 +202,33 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             AnimatedBuilder(
               animation: _routeProgress,
               builder: (context, _) => CustomPaint(
-                size: const Size(double.infinity, 10),
+                size: const Size(150, 10),
                 painter: _RouteLinePainter(
                   progress: _reduceMotion ? 1.0 : _routeProgress.value,
                   color: _teal,
                 ),
               ),
             ),
-            const SizedBox(height: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeadline() {
+    return FadeTransition(
+      opacity: _fadeUp,
+      child: SlideTransition(
+        position: _fadeUp.drive(
+          Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             Text(
               'ON THE',
               style: GoogleFonts.bebasNeue(

@@ -8,16 +8,6 @@ import 'package:logistic_driverapk_flutter/services/api_service.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
-final List<Map<String, String>> statusFlow = [
-  {'id': 'started', 'label': 'Trip Start'},
-  {'id': 'loading', 'label': 'Loading'},
-  {'id': 'departed', 'label': 'Departed'},
-  {'id': 'reached', 'label': 'Reached'},
-  {'id': 'offloading', 'label': 'Offloading'},
-  {'id': 'returning', 'label': 'Returning'},
-  {'id': 'completed', 'label': 'Completed'},
-];
-
 class JobDetailScreen extends StatefulWidget {
   final Trip trip;
   final AuthState authState;
@@ -146,12 +136,19 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         _isUpdating = true;
       });
 
-      await widget.authState.updateTripStatus(widget.trip.id, statusId);
+      final success =
+          await widget.authState.updateTripStatus(widget.trip.id, statusId);
 
       if (mounted) {
         setState(() {
           _isUpdating = false;
         });
+        // Trip finished — leave the detail screen so the driver lands back
+        // on the home list (now showing no active job) instead of sitting
+        // on a completed trip.
+        if (success && statusId.toLowerCase() == 'completed') {
+          Navigator.pop(context);
+        }
       }
     }
   }
@@ -570,9 +567,13 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
       orElse: () => widget.trip,
     );
 
+    // Expand the flow to one Loading+Departed per pickup and one
+    // Reached+Offload per dropoff so multi-stop trips show every leg.
+    final List<TripStep> flow = buildTripFlow(currentTrip);
+
     final String currentStatus = currentTrip.tripStatus.toLowerCase();
-    final int currentIdx = statusFlow.indexWhere(
-      (step) => step['id'] == currentStatus,
+    final int currentIdx = flow.indexWhere(
+      (step) => step.id == currentStatus,
     );
 
     // Build the grid of step controls (done/current pairs share a row; the
@@ -580,8 +581,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     // as the two things that actually matter right now).
     List<Widget> rows = [];
     int i = 0;
-    while (i < statusFlow.length) {
-      final step = statusFlow[i];
+    while (i < flow.length) {
+      final step = flow[i];
       final stepState = _getStepState(i, currentIdx);
 
       if (stepState == StepProgressState.active ||
@@ -594,8 +595,8 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         );
         i++;
       } else {
-        if (i + 1 < statusFlow.length) {
-          final nextStep = statusFlow[i + 1];
+        if (i + 1 < flow.length) {
+          final nextStep = flow[i + 1];
           final nextState = _getStepState(i + 1, currentIdx);
 
           if (nextState != StepProgressState.active &&
@@ -641,10 +642,22 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
           onPressed: () => Navigator.pop(context),
         ),
       ),
-      body: Scrollbar(
-        child: ListView(
-          padding: const EdgeInsets.all(16.0),
-          children: [
+      body: RefreshIndicator(
+        onRefresh: () => widget.authState.fetchTrips(),
+        color: AppColors.tealDeep,
+        backgroundColor: AppColors.paper,
+        child: Scrollbar(
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            // Extra bottom padding (plus the system nav-bar inset) so the last
+            // control isn't flush against the screen edge.
+            padding: EdgeInsets.fromLTRB(
+              16,
+              16,
+              16,
+              32 + MediaQuery.of(context).padding.bottom,
+            ),
+            children: [
             // Details Card
             Container(
               decoration: BoxDecoration(
@@ -684,12 +697,12 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                   _buildDetailRow(
                     Icons.location_on,
                     'Route',
-                    '${currentTrip.pickupLocations[0].city} → ${currentTrip.dropoffLocations[0].city}',
+                    '${currentTrip.pickupLocations.isNotEmpty ? currentTrip.pickupLocations.first.city : "—"} → ${currentTrip.dropoffLocations.isNotEmpty ? currentTrip.dropoffLocations.last.city : "—"}',
                   ),
                   _buildDetailRow(
                     Icons.local_shipping,
                     'Cargo',
-                    '${currentTrip.cargoDetails.commodity} (${currentTrip.cargoDetails.weight})',
+                    '${currentTrip.cargoDetails.commodity}${currentTrip.cargoDetails.weightLabel.isNotEmpty ? ' (${currentTrip.cargoDetails.weightLabel})' : ''}',
                   ),
                   _buildDetailRow(
                     Icons.calendar_today,
@@ -699,6 +712,10 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                 ],
               ),
             ),
+
+            // Full addresses for every pickup/dropoff so the driver knows
+            // exactly where each labelled stop is.
+            _buildStopsCard(currentTrip),
 
             // Controls Title
             Container(
@@ -742,8 +759,123 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
             ),
 
             ...rows,
-          ],
+            ],
+          ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildStopsCard(Trip trip) {
+    final pickups = trip.pickupLocations;
+    final dropoffs = trip.dropoffLocations;
+    String label(int i) => String.fromCharCode(65 + i); // A, B, C…
+
+    final List<Widget> stops = [];
+    for (var i = 0; i < pickups.length; i++) {
+      stops.add(_buildStopRow('PICKUP ${label(i)}', pickups[i], true));
+    }
+    for (var i = 0; i < dropoffs.length; i++) {
+      stops.add(
+        _buildStopRow('DROPOFF ${label(pickups.length + i)}', dropoffs[i], false),
+      );
+    }
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.paper,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.all(16.0),
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'ROUTE STOPS',
+            style: GoogleFonts.jetBrainsMono(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: AppColors.asphalt.withValues(alpha: 0.4),
+              letterSpacing: 1.2,
+            ),
+          ),
+          ...stops,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildStopRow(String tag, Location loc, bool isPickup) {
+    final contact = [loc.contactPerson, loc.contactNumber]
+        .where((s) => s.trim().isNotEmpty)
+        .join(' · ');
+    return Padding(
+      padding: const EdgeInsets.only(top: 14.0),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.teal.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              isPickup ? Icons.arrow_upward_rounded : Icons.flag_rounded,
+              size: 18,
+              color: AppColors.tealDeep,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  tag,
+                  style: GoogleFonts.jetBrainsMono(
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.tealDeep,
+                    letterSpacing: 1.0,
+                  ),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  loc.fullAddress,
+                  style: GoogleFonts.dmSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.asphalt,
+                    height: 1.3,
+                  ),
+                ),
+                if (contact.isNotEmpty) ...[
+                  const SizedBox(height: 3),
+                  Row(
+                    children: [
+                      Icon(Icons.person_outline,
+                          size: 13, color: AppColors.asphalt.withValues(alpha: 0.4)),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: Text(
+                          contact,
+                          style: GoogleFonts.dmSans(
+                            fontSize: 11.5,
+                            color: AppColors.asphalt.withValues(alpha: 0.55),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -774,7 +906,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
     );
   }
 
-  Widget _buildStatusBtn(Map<String, String> step, int idx, StepProgressState state) {
+  Widget _buildStatusBtn(TripStep step, int idx, StepProgressState state) {
     final isDone = state == StepProgressState.done;
     final isActive = state == StepProgressState.active;
     final isNext = state == StepProgressState.next;
@@ -823,7 +955,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           onTap: (isNext && !_isUpdating)
-              ? () => _handleStatusUpdate(step['id']!, step['label']!)
+              ? () => _handleStatusUpdate(step.id, step.label)
               : null,
           borderRadius: BorderRadius.circular(16),
           child: Container(
@@ -851,7 +983,7 @@ class _JobDetailScreenState extends State<JobDetailScreen> {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            step['label']!.toUpperCase(),
+                            step.label.toUpperCase(),
                             style: GoogleFonts.dmSans(fontSize: 10, fontWeight: FontWeight.w800, color: contentColor, letterSpacing: 0.8),
                           ),
                         ],

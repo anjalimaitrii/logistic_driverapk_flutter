@@ -5,16 +5,6 @@ import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/screens/job_detail_screen.dart';
 import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
 
-final List<Map<String, String>> statusFlow = [
-  {'id': 'started', 'label': 'Trip Start'},
-  {'id': 'loading', 'label': 'Loading'},
-  {'id': 'departed', 'label': 'Departed'},
-  {'id': 'reached', 'label': 'Reached'},
-  {'id': 'offloading', 'label': 'Offloading'},
-  {'id': 'returning', 'label': 'Returning'},
-  {'id': 'completed', 'label': 'Completed'},
-];
-
 class HomeScreen extends StatefulWidget {
   final AuthState authState;
 
@@ -120,21 +110,32 @@ class _HomeScreenState extends State<HomeScreen> {
     final String initial = (driver?.name.isNotEmpty ?? false) ? driver!.name[0].toUpperCase() : 'D';
     final String name = driver?.name ?? 'Driver';
 
+    // Expand the flow per stop so the progress bar and "next" button reflect
+    // every leg of a multi-pickup / multi-dropoff trip.
+    final List<TripStep> flow =
+        activeTrip != null ? buildTripFlow(activeTrip) : const [];
     final String currentStatus = activeTrip?.tripStatus.toLowerCase() ?? 'pending';
-    final int currentIdx = statusFlow.indexWhere((step) => step['id'] == currentStatus);
-    final Map<String, String>? nextStep = currentStatus == 'pending' || currentIdx == -1
-        ? statusFlow[0]
-        : (currentIdx + 1 < statusFlow.length ? statusFlow[currentIdx + 1] : null);
+    final int currentIdx = flow.indexWhere((step) => step.id == currentStatus);
+    final TripStep? nextStep = activeTrip == null
+        ? null
+        : (currentIdx == -1
+            ? flow.first
+            : (currentIdx + 1 < flow.length ? flow[currentIdx + 1] : null));
 
     return Scaffold(
       backgroundColor: AppColors.asphalt,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              // Header: Profile Avatar and Name
+        child: RefreshIndicator(
+          onRefresh: _handleRefresh,
+          color: AppColors.tealDeep,
+          backgroundColor: AppColors.paper,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Header: Profile Avatar and Name
               Row(
                 children: [
                   Container(
@@ -195,22 +196,28 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 22),
 
-              if (activeTrip != null)
-                _buildActiveJobCard(activeTrip, currentStatus, currentIdx, nextStep)
-              else
-                _buildEmptyState(),
-            ],
+                if (activeTrip != null)
+                  _buildActiveJobCard(activeTrip, currentStatus, currentIdx, nextStep, flow)
+                else
+                  _buildEmptyState(),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  Future<void> _handleRefresh() async {
+    await widget.authState.fetchTrips();
+  }
+
   Widget _buildActiveJobCard(
     Trip activeTrip,
     String currentStatus,
     int currentIdx,
-    Map<String, String>? nextStep,
+    TripStep? nextStep,
+    List<TripStep> flow,
   ) {
     final bool isDone = currentStatus == 'completed';
 
@@ -266,18 +273,19 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
               const SizedBox(height: 10),
               Text(
-                'Route: ${activeTrip.pickupLocations[0].city} → ${activeTrip.dropoffLocations[0].city}',
+                'Route: ${activeTrip.pickupLocations.isNotEmpty ? activeTrip.pickupLocations.first.city : "—"} → ${activeTrip.dropoffLocations.isNotEmpty ? activeTrip.dropoffLocations.last.city : "—"}'
+                '${activeTrip.pickupLocations.length + activeTrip.dropoffLocations.length > 2 ? '  ·  ${activeTrip.pickupLocations.length + activeTrip.dropoffLocations.length} stops' : ''}',
                 style: GoogleFonts.dmSans(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.asphalt),
               ),
               Text(
-                'Commodity: ${activeTrip.cargoDetails.commodity} (${activeTrip.cargoDetails.weight})',
+                'Commodity: ${activeTrip.cargoDetails.commodity}${activeTrip.cargoDetails.weightLabel.isNotEmpty ? ' (${activeTrip.cargoDetails.weightLabel})' : ''}',
                 style: GoogleFonts.dmSans(fontSize: 12, color: AppColors.asphalt.withValues(alpha: 0.55)),
               ),
               const SizedBox(height: 18),
 
               // Route progress line
               Row(
-                children: List.generate(statusFlow.length, (index) {
+                children: List.generate(flow.length, (index) {
                   final bool isCompleted = index <= currentIdx;
                   final bool isCurrent = index == currentIdx;
                   return Expanded(
@@ -292,7 +300,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             border: isCurrent ? Border.all(color: AppColors.tealDeep, width: 2) : null,
                           ),
                         ),
-                        if (index < statusFlow.length - 1)
+                        if (index < flow.length - 1)
                           Expanded(
                             child: Container(
                               height: 2.5,
@@ -317,7 +325,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   label: Text(
                     nextStep != null
-                        ? 'NEXT: ${nextStep['label']!.toUpperCase()}'
+                        ? 'NEXT: ${nextStep.label.toUpperCase()}'
                         : 'TRIP COMPLETED',
                     style: GoogleFonts.dmSans(fontWeight: FontWeight.w700, fontSize: 12.5, letterSpacing: 0.4),
                   ),

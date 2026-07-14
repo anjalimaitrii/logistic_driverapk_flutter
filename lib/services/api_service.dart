@@ -9,11 +9,28 @@ class ApiService {
   static final ApiService instance = ApiService._internal();
   ApiService._internal();
 
+  // Deployed backend (AWS). Release builds — including the Play Store APK —
+  // always hit this. No IP/tunnel involved in production.
+  static const String _prodUrl = 'https://fleet-backend-dev.maitriiinfotech.com/api';
+
   String get baseUrl {
+    // 1. Release build → always the deployed backend.
+    if (kReleaseMode) return _prodUrl;
+
+    // 2. Explicit override, e.g. to test prod from a debug build:
+    //    flutter run --dart-define=API_URL=https://.../api
+    const override = String.fromEnvironment('API_URL');
+    if (override.isNotEmpty) return override;
+
+    // 3. Debug/dev fallback → local backend on the dev PC.
     if (kIsWeb) return 'http://localhost:5000/api';
     try {
       if (Platform.isAndroid) {
-        return 'http://10.0.2.2:5000/api';
+        // Physical device reaches the PC backend over USB. Run once per
+        // USB connection:  adb reverse tcp:5000 tcp:5000
+        // That tunnels the phone's localhost:5000 to the PC's backend, so
+        // there is no LAN IP to update when the wifi/router changes it.
+        return 'http://localhost:5000/api';
       }
     } catch (_) {}
     return 'http://localhost:5000/api';
