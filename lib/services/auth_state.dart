@@ -10,6 +10,9 @@ class AuthState extends ChangeNotifier {
   Driver? _driver;
   List<Trip> _trips = [];
   bool _isLoading = false;
+  // True only for the Play Store review demo session, so its sample trip and
+  // status changes stay entirely local (no backend, no real data).
+  bool _isDemo = false;
 
   Driver? get driver => _driver;
   List<Trip> get trips => _trips;
@@ -50,7 +53,29 @@ class AuthState extends ChangeNotifier {
     }
   }
 
+  // Play Store review demo login: signs in a synthetic driver with no backend
+  // record, so review access never depends on (or pollutes) real driver data.
+  // The app opens with an empty job list.
+  static const String _demoEmail = 'anjali.jangid@maitriiinfotech.com';
+  static const String _demoPassword = 'Fleet@123';
+
   Future<bool> login(String email, String password) async {
+    if (email.trim().toLowerCase() == _demoEmail && password == _demoPassword) {
+      await ApiService.instance.clearToken();
+      _isDemo = true;
+      _driver = Driver(
+        id: 'demo',
+        name: 'Demo Driver',
+        phone: '9999999999',
+        licenseNumber: 'DEMO',
+      );
+      _trips = [_buildDemoTrip()];
+      _isLoading = false;
+      notifyListeners();
+      return true;
+    }
+
+    _isDemo = false;
     _isLoading = true;
     notifyListeners();
 
@@ -87,11 +112,13 @@ class AuthState extends ChangeNotifier {
     } catch (_) {}
     _driver = null;
     _trips = [];
+    _isDemo = false;
     _isLoading = false;
     notifyListeners();
   }
 
   Future<void> fetchTrips() async {
+    if (_isDemo) return; // keep the local sample trip
     try {
       final res = await ApiService.instance.get('/driver-app/trips');
       if (res.statusCode == 200) {
@@ -113,6 +140,16 @@ class AuthState extends ChangeNotifier {
     String newStatus, {
     Map<String, dynamic>? extra,
   }) async {
+    // Demo session: advance the sample trip locally, no backend involved.
+    if (_isDemo) {
+      final idx = _trips.indexWhere((t) => t.id == bookingId);
+      if (idx != -1) {
+        _trips[idx].tripStatus = newStatus.toLowerCase();
+        notifyListeners();
+      }
+      return true;
+    }
+
     try {
       Position? position;
       if (newStatus == 'started' || newStatus == 'completed') {
@@ -149,5 +186,61 @@ class AuthState extends ChangeNotifier {
       print('[AuthState] updateTripStatus error: $e');
     }
     return false;
+  }
+
+  // Sample trip shown only in the Play Store review demo session, so the
+  // reviewer can explore the full trip flow (details, addresses, status
+  // controls) without any real booking.
+  Trip _buildDemoTrip() {
+    return Trip(
+      id: 'demo-trip-1',
+      tripId: 'DEMO-001',
+      tripStatus: 'started',
+      cargoDetails: CargoDetails(
+        commodity: 'Bottled Water',
+        weight: '1200',
+        loadingDate: '2026-01-15',
+      ),
+      pickupLocations: const [
+        Location(
+          city: 'Lusaka',
+          plotNo: 'Plot 12',
+          street: 'Great East Road',
+          state: 'Lusaka Province',
+          country: 'Zambia',
+          contactPerson: 'James Banda',
+          contactNumber: '+260 97 000 0001',
+          lat: -15.3875,
+          lng: 28.3228,
+        ),
+        Location(
+          city: 'Kabwe',
+          plotNo: 'Plot 8',
+          street: 'Freedom Way',
+          state: 'Central Province',
+          country: 'Zambia',
+          contactPerson: 'Mary Phiri',
+          contactNumber: '+260 97 000 0002',
+          lat: -14.4469,
+          lng: 28.4464,
+        ),
+      ],
+      dropoffLocations: const [
+        Location(
+          city: 'Ndola',
+          plotNo: 'Plot 45',
+          street: 'President Avenue',
+          state: 'Copperbelt Province',
+          country: 'Zambia',
+          contactPerson: 'Peter Zulu',
+          contactNumber: '+260 97 000 0003',
+          lat: -12.9587,
+          lng: 28.6366,
+        ),
+      ],
+      finalAmount: 5000,
+      advancePaid: 2000,
+      client: ClientInfo(name: 'Demo Client Ltd', phone: '+260 97 111 1111'),
+    );
   }
 }
