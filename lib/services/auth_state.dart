@@ -59,7 +59,12 @@ class AuthState extends ChangeNotifier {
   static const String _demoEmail = 'anjali.jangid@maitriiinfotech.com';
   static const String _demoPassword = 'Fleet@123';
 
+  /// Why the last login attempt failed, for the login screen to display.
+  /// Null while unset / after a successful login.
+  String? loginError;
+
   Future<bool> login(String email, String password) async {
+    loginError = null;
     if (email.trim().toLowerCase() == _demoEmail && password == _demoPassword) {
       await ApiService.instance.clearToken();
       _isDemo = true;
@@ -95,8 +100,17 @@ class AuthState extends ChangeNotifier {
         notifyListeners();
         return true;
       }
+
+      // Surface the backend's reason (e.g. "Driver not found",
+      // "Invalid credentials") instead of a generic message.
+      try {
+        final data = jsonDecode(res.body);
+        loginError = (data['message'] as String?)?.trim();
+      } catch (_) {}
+      loginError ??= 'Login failed. Please try again.';
     } catch (e) {
       print('[AuthState] login error: $e');
+      loginError = 'Could not connect to the server. Check your internet connection and try again.';
     }
 
     _isLoading = false;

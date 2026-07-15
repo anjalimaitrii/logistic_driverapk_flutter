@@ -97,7 +97,8 @@ class _LoginScreenState extends State<LoginScreen>
       });
       if (!success) {
         setState(() {
-          _errorMessage = "Invalid credentials.";
+          _errorMessage =
+              widget.authState.loginError ?? "Invalid credentials.";
         });
       }
     }
