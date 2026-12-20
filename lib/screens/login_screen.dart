@@ -3,13 +3,13 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:logistic_driverapk_flutter/services/auth_state.dart';
 import 'package:logistic_driverapk_flutter/theme/app_colors.dart';
+import 'package:logistic_driverapk_flutter/theme/app_text.dart';
 
-const _asphalt = AppColors.asphalt;
-const _asphaltPanel = AppColors.asphaltPanel;
-const _paper = AppColors.paper;
-const _teal = AppColors.teal;
-const _tealDeep = AppColors.tealDeep;
-const _warn = AppColors.warn;
+// Same look as the web panel's login on a phone: navy brand panel, white sheet.
+const _fieldFill = Color(0xFFF4F6FB);
+const _fieldBorder = Color(0xFFDDE1EB);
+const _labelColor = Color(0xFF4A5568);
+const _mutedColor = Color(0xFF9AA3B2);
 
 class LoginScreen extends StatefulWidget {
   final AuthState authState;
@@ -20,502 +20,208 @@ class LoginScreen extends StatefulWidget {
   State<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen>
-    with TickerProviderStateMixin {
-  final TextEditingController _emailController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
+class _LoginScreenState extends State<LoginScreen> {
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
   bool _isLoading = false;
   bool _obscurePassword = true;
   String? _errorMessage;
 
-  late final AnimationController _introController;
-  late final Animation<double> _routeProgress;
-  late final Animation<double> _fadeUp;
-  late final AnimationController _dotController;
-  late final AnimationController _pulseController;
-
-  bool get _reduceMotion => MediaQuery.of(context).disableAnimations;
-
   @override
   void initState() {
     super.initState();
-    _introController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 900),
-    )..forward();
-    _routeProgress = CurvedAnimation(
-      parent: _introController,
-      curve: const Interval(0.0, 0.7, curve: Curves.easeOutCubic),
-    );
-    _fadeUp = CurvedAnimation(
-      parent: _introController,
-      curve: const Interval(0.25, 1.0, curve: Curves.easeOutCubic),
-    );
-    _dotController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
-    _pulseController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 400),
-    );
+    // Why the app came back here, e.g. "Your session has ended. Please log in again."
+    _errorMessage = widget.authState.loginError;
   }
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
-    _introController.dispose();
-    _dotController.dispose();
-    _pulseController.dispose();
     super.dispose();
   }
 
   Future<void> _handleLogin() async {
+    if (_isLoading) return;
     final email = _emailController.text.trim();
     final password = _passwordController.text;
-
-    _pulseController.forward(from: 0);
-
     if (email.isEmpty || password.isEmpty) {
-      setState(() {
-        _errorMessage = "Please enter email and password.";
-      });
+      setState(() => _errorMessage = 'Please enter email and password.');
       return;
     }
 
+    FocusScope.of(context).unfocus();
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
-
-    bool success = await widget.authState.login(email, password);
-
-    if (mounted) {
-      setState(() {
-        _isLoading = false;
-      });
-      if (!success) {
-        setState(() {
-          _errorMessage =
-              widget.authState.loginError ?? "Invalid credentials.";
-        });
-      }
-    }
+    final success = await widget.authState.login(email, password);
+    if (!mounted || success) return;
+    setState(() {
+      _isLoading = false;
+      _errorMessage = widget.authState.loginError ?? 'Invalid credentials.';
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: _asphalt,
+      backgroundColor: AppColors.navy,
       body: SafeArea(
+        bottom: false,
         child: LayoutBuilder(
           builder: (context, constraints) => SingleChildScrollView(
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: constraints.maxHeight),
               child: IntrinsicHeight(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(26.0, 30.0, 26.0, 20.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      // Centered brand block on top, form card below, status
-                      // pill pinned to the bottom edge like a system footer.
-                      _buildBrandBlock(),
-                      const SizedBox(height: 28),
-                      _buildHeadline(),
-                      const SizedBox(height: 22),
-                      _buildCard(),
-                      const Spacer(),
-                      const SizedBox(height: 22),
-                      _buildStatusPill(),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBrandBlock() {
-    return FadeTransition(
-      opacity: _fadeUp,
-      child: SlideTransition(
-        position: _fadeUp.drive(
-          Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero),
-        ),
-        child: Column(
-          children: [
-            // Paper chip keeps the dark logo strokes visible on the
-            // asphalt background.
-            Container(
-              width: 76,
-              height: 76,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: _paper,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: SvgPicture.asset(
-                'assets/images/logo-hd.svg',
-                fit: BoxFit.contain,
-              ),
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'SPEEDOGISTIC',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.bebasNeue(
-                color: _paper,
-                fontSize: 38,
-                letterSpacing: 3.2,
-                height: 1.0,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedBuilder(
-                  animation: _dotController,
-                  builder: (context, _) => Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Color.lerp(_teal, _tealDeep, _dotController.value),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'SHIFT LOG · DRIVER ACCESS',
-                  style: GoogleFonts.jetBrainsMono(
-                    color: _teal,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                    letterSpacing: 2.2,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            AnimatedBuilder(
-              animation: _routeProgress,
-              builder: (context, _) => CustomPaint(
-                size: const Size(150, 10),
-                painter: _RouteLinePainter(
-                  progress: _reduceMotion ? 1.0 : _routeProgress.value,
-                  color: _teal,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeadline() {
-    return FadeTransition(
-      opacity: _fadeUp,
-      child: SlideTransition(
-        position: _fadeUp.drive(
-          Tween<Offset>(begin: const Offset(0, 0.08), end: Offset.zero),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'ON THE',
-              style: GoogleFonts.bebasNeue(
-                color: _paper,
-                fontSize: 52,
-                height: 0.95,
-                letterSpacing: 1.0,
-              ),
-            ),
-            Text(
-              'ROAD.',
-              style: GoogleFonts.bebasNeue(
-                color: _teal,
-                fontSize: 52,
-                height: 0.95,
-                letterSpacing: 1.0,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Text(
-              'Sign in with your registered email to start your shift.',
-              style: GoogleFonts.dmSans(
-                color: _paper.withValues(alpha: 0.6),
-                fontSize: 13.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildCard() {
-    return FadeTransition(
-      opacity: _fadeUp,
-      child: Container(
-        padding: const EdgeInsets.all(22),
-        decoration: BoxDecoration(
-          color: _paper,
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: _teal.withValues(alpha: 0.12),
-              blurRadius: 28,
-              offset: const Offset(0, 14),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            _buildFieldLabel('EMAIL'),
-            const SizedBox(height: 6),
-            _buildTextField(
-              controller: _emailController,
-              hint: 'you@example.com',
-              obscure: false,
-              keyboardType: TextInputType.emailAddress,
-              autofillName: 'driver-login-email',
-            ),
-            const SizedBox(height: 16),
-            _buildFieldLabel('PASSWORD'),
-            const SizedBox(height: 6),
-            _buildTextField(
-              controller: _passwordController,
-              hint: 'Enter password',
-              obscure: _obscurePassword,
-              keyboardType: TextInputType.text,
-              autofillName: 'driver-login-password',
-              suffixIcon: IconButton(
-                icon: Icon(
-                  _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                  color: _asphalt.withValues(alpha: 0.4),
-                  size: 20,
-                ),
-                onPressed: () {
-                  setState(() {
-                    _obscurePassword = !_obscurePassword;
-                  });
-                },
-              ),
-            ),
-            if (_errorMessage != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                _errorMessage!,
-                style: GoogleFonts.dmSans(
-                  color: _warn,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            const SizedBox(height: 18),
-            _buildLoginButton(),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildFieldLabel(String text) {
-    return Text(
-      text,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 10.5,
-        fontWeight: FontWeight.w600,
-        color: _asphalt.withValues(alpha: 0.55),
-        letterSpacing: 1.4,
-      ),
-    );
-  }
-
-  Widget _buildTextField({
-    required TextEditingController controller,
-    required String hint,
-    required bool obscure,
-    required TextInputType keyboardType,
-    required String autofillName,
-    Widget? suffixIcon,
-  }) {
-    return TextField(
-      controller: controller,
-      obscureText: obscure,
-      keyboardType: keyboardType,
-      autocorrect: false,
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: GoogleFonts.dmSans(
-          color: _asphalt.withValues(alpha: 0.28),
-          fontSize: 14,
-        ),
-        filled: true,
-        fillColor: Colors.white,
-        suffixIcon: suffixIcon,
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: _asphalt.withValues(alpha: 0.10)),
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _teal, width: 1.6),
-        ),
-      ),
-      style: GoogleFonts.dmSans(fontSize: 14, color: _asphalt),
-    );
-  }
-
-  Widget _buildLoginButton() {
-    return AnimatedBuilder(
-      animation: _pulseController,
-      builder: (context, child) {
-        final glow = Curves.easeOut.transform(
-          1 - (_pulseController.value - 0.0).abs(),
-        );
-        return Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
-            boxShadow: [
-              BoxShadow(
-                color: _teal.withValues(alpha: 0.35 * glow * (1 - _pulseController.value)),
-                blurRadius: 24 * _pulseController.value,
-                spreadRadius: 2 * _pulseController.value,
-              ),
-            ],
-          ),
-          child: child,
-        );
-      },
-      child: SizedBox(
-        width: double.infinity,
-        height: 52,
-        child: ElevatedButton(
-          onPressed: _isLoading ? null : _handleLogin,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: _teal,
-            disabledBackgroundColor: _teal.withValues(alpha: 0.6),
-            foregroundColor: _asphalt,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(14),
-            ),
-          ),
-          child: _isLoading
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    color: _asphalt,
-                    strokeWidth: 2.4,
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      'START SHIFT',
-                      style: GoogleFonts.dmSans(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    const Icon(Icons.arrow_forward_rounded, size: 18),
+                    authBrand(),
+                    Expanded(child: _sheet(context)),
                   ],
                 ),
+              ),
+            ),
+          ),
         ),
       ),
     );
   }
 
-  Widget _buildStatusPill() {
-    return FadeTransition(
-      opacity: _fadeUp,
-      child: Center(
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-          decoration: BoxDecoration(
-            color: _asphaltPanel,
-            borderRadius: BorderRadius.circular(999),
-            border: Border.all(color: _teal.withValues(alpha: 0.18)),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              AnimatedBuilder(
-                animation: _dotController,
-                builder: (context, _) => Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: _teal.withValues(
-                      alpha: 0.4 + (0.6 * _dotController.value),
-                    ),
-                  ),
+  Widget _sheet(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(24, 34, 24, 24 + MediaQuery.of(context).padding.bottom),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      child: AutofillGroup(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text('Welcome back', style: AppText.display(size: 24)),
+            const SizedBox(height: 6),
+            Text('Sign in to see your job.', style: AppText.body(size: 14, color: _mutedColor, weight: FontWeight.w400)),
+            const SizedBox(height: 28),
+            if (_errorMessage != null) ...[
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.red50,
+                  borderRadius: BorderRadius.circular(12),
+                  border: Border.all(color: AppColors.red100),
                 ),
+                child: Text(_errorMessage!, style: AppText.body(size: 12.5, color: AppColors.red600, weight: FontWeight.w600)),
               ),
-              const SizedBox(width: 8),
-              Text(
-                'Fleet systems online',
-                style: GoogleFonts.jetBrainsMono(
-                  color: _paper.withValues(alpha: 0.55),
-                  fontSize: 10.5,
-                  letterSpacing: 0.8,
-                ),
-              ),
+              const SizedBox(height: 18),
             ],
-          ),
+            authLabel('Email'),
+            TextField(
+              controller: _emailController,
+              enabled: !_isLoading,
+              keyboardType: TextInputType.emailAddress,
+              textInputAction: TextInputAction.next,
+              autofillHints: const [AutofillHints.email, AutofillHints.username],
+              autocorrect: false,
+              style: AppText.body(size: 15),
+              decoration: authDecoration('e.g. driver@example.com'),
+            ),
+            const SizedBox(height: 18),
+            authLabel('Password'),
+            TextField(
+              controller: _passwordController,
+              enabled: !_isLoading,
+              obscureText: _obscurePassword,
+              textInputAction: TextInputAction.done,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _handleLogin(),
+              style: AppText.body(size: 15),
+              decoration: authDecoration('••••••••').copyWith(
+                suffixIcon: IconButton(
+                  onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                  icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                      color: _mutedColor, size: 20),
+                ),
+              ),
+            ),
+            const SizedBox(height: 28),
+            SizedBox(
+              height: 54,
+              child: FilledButton(
+                onPressed: _isLoading ? null : _handleLogin,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.navy,
+                  disabledBackgroundColor: AppColors.navy.withValues(alpha: 0.7),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+                child: _isLoading
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text('SIGN IN',
+                        style: GoogleFonts.barlowCondensed(
+                            fontSize: 17, fontWeight: FontWeight.w700, letterSpacing: 0.8, color: Colors.white)),
+              ),
+            ),
+            const Spacer(),
+            const SizedBox(height: 24),
+            Text(
+              'Trouble signing in? Contact your fleet team.',
+              textAlign: TextAlign.center,
+              style: AppText.body(size: 13, color: const Color(0xFFA8B0BF), weight: FontWeight.w400),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-// Draws a route line that plots itself left-to-right, with a small
-// "current position" dot riding the leading edge while it draws.
-class _RouteLinePainter extends CustomPainter {
-  final double progress;
-  final Color color;
+/// The navy brand header of the sign-in screens.
+Widget authBrand() {
+  return Padding(
+    padding: const EdgeInsets.fromLTRB(26, 34, 26, 34),
+    child: Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          padding: const EdgeInsets.all(6),
+          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(14)),
+          child: SvgPicture.asset('assets/images/logo-hd.svg'),
+        ),
+        const SizedBox(width: 14),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Speedogistic',
+                style: GoogleFonts.barlowCondensed(fontSize: 26, fontWeight: FontWeight.w800, color: Colors.white, height: 1)),
+            const SizedBox(height: 4),
+            Text('DRIVER APP', style: AppText.label(size: 10, color: Colors.white38, spacing: 2)),
+          ],
+        ),
+      ],
+    ),
+  );
+}
 
-  _RouteLinePainter({required this.progress, required this.color});
+/// A field label on the sign-in screens.
+Widget authLabel(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(text, style: AppText.body(size: 12, weight: FontWeight.w600, color: _labelColor)),
+    );
 
-  @override
-  void paint(Canvas canvas, Size size) {
-    final y = size.height / 2;
-    final endX = size.width * progress;
-
-    final linePaint = Paint()
-      ..shader = LinearGradient(
-        colors: [color.withValues(alpha: 0.0), color],
-      ).createShader(Rect.fromLTWH(0, 0, endX, size.height))
-      ..strokeWidth = 2
-      ..strokeCap = StrokeCap.round;
-
-    canvas.drawLine(Offset(0, y), Offset(endX, y), linePaint);
-
-    if (progress > 0.02 && progress < 1.0) {
-      canvas.drawCircle(Offset(endX, y), 3.5, Paint()..color = color);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _RouteLinePainter oldDelegate) =>
-      oldDelegate.progress != progress || oldDelegate.color != color;
+/// A text field's look on the sign-in screens.
+InputDecoration authDecoration(String hint) {
+  OutlineInputBorder outline(Color c) =>
+      OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: c, width: 1.5));
+  return InputDecoration(
+    hintText: hint,
+    hintStyle: AppText.body(size: 15, color: const Color(0xFFC2C9D6), weight: FontWeight.w400),
+    filled: true,
+    fillColor: _fieldFill,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 15),
+    enabledBorder: outline(_fieldBorder),
+    disabledBorder: outline(_fieldBorder),
+    focusedBorder: outline(AppColors.primary),
+  );
 }

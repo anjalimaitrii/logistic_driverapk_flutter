@@ -6,8 +6,6 @@ class Location {
   final String? country;
   final String contactPerson;
   final String contactNumber;
-  final double? lat;
-  final double? lng;
 
   const Location({
     required this.city,
@@ -17,8 +15,6 @@ class Location {
     this.country,
     this.contactPerson = '',
     this.contactNumber = '',
-    this.lat,
-    this.lng,
   });
 
   /// Full human-readable address, e.g.
@@ -44,8 +40,6 @@ class Location {
       country: pick('country'),
       contactPerson: (json['contactPerson'] ?? '').toString(),
       contactNumber: (json['contactNumber'] ?? '').toString(),
-      lat: (json['lat'] as num?)?.toDouble(),
-      lng: (json['lng'] as num?)?.toDouble(),
     );
   }
 }
@@ -93,8 +87,9 @@ class ClientInfo {
 
   factory ClientInfo.fromJson(Map<String, dynamic> json) {
     return ClientInfo(
-      name: json['name'] ?? '',
-      phone: json['phone'] ?? '',
+      name: (json['name'] ?? '').toString(),
+      // The backend's Client stores the number as `contact`.
+      phone: (json['contact'] ?? json['phone'] ?? '').toString(),
     );
   }
 }
@@ -106,9 +101,16 @@ class Trip {
   final CargoDetails cargoDetails;
   final List<Location> pickupLocations;
   final List<Location> dropoffLocations;
-  final double finalAmount;
-  final double advancePaid;
   final ClientInfo client;
+
+  /// The truck on this job (from the assignment), empty when unknown.
+  final String truckNumber;
+
+  /// Where this trip actually ends. Normally the yard, but when a driver is
+  /// handed a new job mid-return the trip is retargeted to that job's pickup —
+  /// and its final leg becomes "repositioning" rather than "returning".
+  final String? lastPointLabel;
+  final String? lastPointSource; // 'warehouse' | 'reassignment'
 
   Trip({
     required this.id,
@@ -117,14 +119,17 @@ class Trip {
     required this.cargoDetails,
     required this.pickupLocations,
     required this.dropoffLocations,
-    required this.finalAmount,
-    required this.advancePaid,
     required this.client,
+    this.truckNumber = '',
+    this.lastPointLabel,
+    this.lastPointSource,
   });
 
-  double get balance => finalAmount - advancePaid;
 
-  factory Trip.fromJson(Map<String, dynamic> json) {
+  /// True once this trip has been diverted to another job's pickup.
+  bool get isDiverted => lastPointSource == 'reassignment';
+
+  factory Trip.fromJson(Map<String, dynamic> json, {String? truckNumber}) {
     var pickups = (json['pickupLocations'] as List?)
             ?.map((e) => Location.fromJson(e as Map<String, dynamic>))
             .toList() ??
@@ -134,6 +139,8 @@ class Trip {
             .toList() ??
         [];
 
+    final lastPoint = json['lastPoint'] as Map<String, dynamic>?;
+
     return Trip(
       id: json['_id'] ?? json['id'] ?? '',
       tripId: json['tripId'] ?? '',
@@ -141,9 +148,10 @@ class Trip {
       cargoDetails: CargoDetails.fromJson(json['cargoDetails'] ?? {}),
       pickupLocations: pickups,
       dropoffLocations: dropoffs,
-      finalAmount: (json['finalAmount'] as num?)?.toDouble() ?? 0.0,
-      advancePaid: (json['advancePaid'] as num?)?.toDouble() ?? 0.0,
-      client: ClientInfo.fromJson(json['clientId'] ?? {}),
+      client: ClientInfo.fromJson(json['clientId'] is Map ? Map<String, dynamic>.from(json['clientId']) : {}),
+      truckNumber: truckNumber ?? '',
+      lastPointLabel: lastPoint?['label'] as String?,
+      lastPointSource: lastPoint?['source'] as String?,
     );
   }
 }
@@ -155,7 +163,8 @@ class TripStep {
   /// (e.g. 'started', 'loading_1', 'offloading_2', 'returning', 'completed').
   final String id;
 
-  /// Human label, e.g. 'Trip Start', 'Loading A', 'Reached C'.
+  /// Label exactly as the web job view shows it, e.g. 'Trip Start',
+  /// 'A · Load', 'C · Offloaded'.
   final String label;
 
   /// The pickup/dropoff stop this step acts on (null for started/returning/
@@ -178,16 +187,26 @@ class TripStep {
   });
 }
 
-/// Builds the ordered status flow for a trip, expanding one Loading+Departed
-/// pair per pickup and one Reached+Offloading pair per dropoff:
+/// Builds the ordered status flow for a trip, expanding one
+/// Arrived+Loading+Departed triple per pickup and one Reached+Offloading pair
+/// per dropoff:
 ///
-///   started → loading_1 → departed_1 → loading_2 → departed_2 …
+///   started → arrived_1 → loading_1 → departed_1 → arrived_2 …
 ///           → reached_1 → offloading_1 → reached_2 → offloading_2 …
-///           → returning → completed
+///           → returning | repositioning → completed
+///
+/// `arrived_n` exists because a trip often begins at the yard and drives empty
+/// to the pickup; that leg is a step of its own rather than something hidden
+/// between "started" and "loading". Pickups now mirror dropoffs, which already
+/// had an arrival step (`reached_n`) before their action step.
+///
+/// The final leg is `repositioning` once the trip has been diverted to another
+/// job's pickup — calling it `returning` pointed the driver at the yard, which
+/// is not where they are going.
 ///
 /// With a single pickup and single dropoff the ids drop the `_n` suffix
-/// ('loading', 'departed', 'reached', 'offloading') — identical to the
-/// original single-stop flow and to what the backend expects.
+/// ('arrived', 'loading', 'departed', 'reached', 'offloading') — identical to
+/// what the admin panel builds and what the backend expects.
 List<TripStep> buildTripFlow(Trip trip) {
   final pickups =
       trip.pickupLocations.isNotEmpty ? trip.pickupLocations : const [Location(city: '')];
@@ -204,15 +223,22 @@ List<TripStep> buildTripFlow(Trip trip) {
   for (var i = 0; i < pickups.length; i++) {
     final l = label(i);
     steps.add(TripStep(
+      id: multi ? 'arrived_${i + 1}' : 'arrived',
+      label: multi ? '$l · Arrived' : 'Reached Pickup',
+      location: pickups[i],
+      stopLabel: l,
+      isPickup: true,
+    ));
+    steps.add(TripStep(
       id: multi ? 'loading_${i + 1}' : 'loading',
-      label: multi ? 'Loading $l' : 'Loading',
+      label: multi ? '$l · Load' : 'Loading',
       location: pickups[i],
       stopLabel: l,
       isPickup: true,
     ));
     steps.add(TripStep(
       id: multi ? 'departed_${i + 1}' : 'departed',
-      label: multi ? 'Departed $l' : 'Departed',
+      label: multi ? '$l · Depart' : 'Departed',
       location: pickups[i],
       stopLabel: l,
       isPickup: true,
@@ -223,21 +249,80 @@ List<TripStep> buildTripFlow(Trip trip) {
     final l = label(pickups.length + i);
     steps.add(TripStep(
       id: multi ? 'reached_${i + 1}' : 'reached',
-      label: multi ? 'Reached $l' : 'Reached',
+      label: multi ? '$l · Reached' : 'Reached',
       location: dropoffs[i],
       stopLabel: l,
       isDropoff: true,
     ));
     steps.add(TripStep(
       id: multi ? 'offloading_${i + 1}' : 'offloading',
-      label: multi ? 'Offload $l' : 'Offloading',
+      label: multi ? '$l · Offloaded' : 'Offloaded',
       location: dropoffs[i],
       stopLabel: l,
       isDropoff: true,
     ));
   }
 
-  steps.add(const TripStep(id: 'returning', label: 'Returning'));
-  steps.add(const TripStep(id: 'completed', label: 'Completed'));
+  // The final unladen leg stays in the ORDER but is never drawn as a tappable
+  // step — ops sets it from the jobs list, because at offloading time nobody
+  // knows yet whether the truck heads home or is handed a new job. Keeping it
+  // here is what stops Completed becoming available the moment cargo is off:
+  // the trip is not over just because the truck is empty.
+  steps.add(trip.isDiverted
+      ? const TripStep(id: 'repositioning', label: 'Repositioning')
+      : const TripStep(id: 'returning', label: 'Returning'));
+  // No Completed step: the fleet team records completion (the backend rejects it
+  // from the driver app), so the flow ends at the final unladen leg.
   return steps;
+}
+
+/// True for the final unladen leg, which is rendered as a banner rather than a
+/// step the driver taps.
+bool isFinalLegStep(TripStep step) =>
+    step.id == 'returning' || step.id == 'repositioning';
+
+/// True when [statusId] is the offloading at the LAST drop: all cargo is off.
+/// Same rule as the backend and the fleet panel (`isLastOffloading`). Only this
+/// step asks for the offloading receipt (DO numbers, damages, documents); an
+/// earlier drop on a multi-drop trip is confirmed like any other step.
+bool isLastOffloadingStep(Trip trip, String statusId) {
+  final pickups = trip.pickupLocations.isNotEmpty ? trip.pickupLocations.length : 1;
+  final dropoffs = trip.dropoffLocations.isNotEmpty ? trip.dropoffLocations.length : 1;
+  final bool multi = pickups > 1 || dropoffs > 1;
+  return statusId.trim().toLowerCase() == (multi ? 'offloading_$dropoffs' : 'offloading');
+}
+
+/// Where a trip stands for the driver. Only [running] has steps left to tap;
+/// from the last drop on, the fleet team moves the trip from the web panel.
+enum TripStage { running, offloaded, returning, repositioning }
+
+TripStage tripStage(Trip trip) {
+  final status = trip.tripStatus.trim().toLowerCase();
+  if (status == 'repositioning') return TripStage.repositioning;
+  if (status == 'returning') return TripStage.returning;
+  if (isLastOffloadingStep(trip, status)) return TripStage.offloaded;
+  return TripStage.running;
+}
+
+/// The one step the driver may tap now, or null when nothing is left for them.
+/// A blank or unknown status reads as "not started" — the web does the same.
+TripStep? nextDriverStep(Trip trip) {
+  final status = trip.tripStatus.trim().toLowerCase();
+  if (status == 'completed' || tripStage(trip) != TripStage.running) return null;
+  final flow = buildTripFlow(trip);
+  final next = flow.indexWhere((s) => s.id == status) + 1;
+  if (next >= flow.length || isFinalLegStep(flow[next])) return null;
+  return flow[next];
+}
+
+/// The question asked before a step is saved. Trip Start names where the trip
+/// is heading — the first pickup, the city its button shows — and every stop
+/// step names its stop.
+String confirmStepMessage(Trip trip, TripStep step) {
+  if (step.id == 'started') {
+    final city = trip.pickupLocations.isEmpty ? '' : trip.pickupLocations.first.city.trim();
+    if (city.isNotEmpty) return 'Start the trip to $city?';
+  }
+  final city = step.location?.city.trim() ?? '';
+  return 'Mark this trip as "${step.label}"${city.isEmpty ? '' : ' at $city'}?';
 }

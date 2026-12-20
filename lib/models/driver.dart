@@ -2,30 +2,23 @@ class Driver {
   final String id;
   final String name;
   final String phone;
-  final String? licenseNumber;
+
+  /// Still on the shared starting password: the app asks for their own first.
+  final bool mustChangePassword;
 
   Driver({
     required this.id,
     required this.name,
     required this.phone,
-    this.licenseNumber,
+    this.mustChangePassword = false,
   });
 
   factory Driver.fromJson(Map<String, dynamic> json) {
     return Driver(
-      id: json['_id'] ?? json['id'] ?? '',
-      name: json['name'] ?? '',
-      phone: json['phone'] ?? '',
-      licenseNumber: json['licenseNumber'] ?? json['licenseNo'] ?? '',
+      id: (json['_id'] ?? json['id'] ?? '').toString(),
+      name: (json['name'] ?? '').toString(),
+      phone: (json['phone'] ?? '').toString(),
+      mustChangePassword: json['mustChangePassword'] == true,
     );
-  }
-
-  Map<String, dynamic> toJson() {
-    return {
-      '_id': id,
-      'name': name,
-      'phone': phone,
-      'licenseNumber': licenseNumber,
-    };
   }
 }
