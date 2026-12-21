@@ -58,7 +58,7 @@ class ApiService {
   ApiService._internal();
 
   // Deployed backend. Release builds — including the Play Store app — always hit this.
-  static const String _prodUrl = 'https://fleet-backend.maitriiinfotech.com/api';
+  static const String _prodUrl = 'https://fleet-main-backend.maitriiinfotech.com/api';
 
   String get baseUrl {
     if (kReleaseMode) return _prodUrl;
