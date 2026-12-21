@@ -188,3 +188,27 @@ The user approved fixing 028–034. For 032 the user chose: drivers set their ow
 - **032:** no reset button, by the user's choice. A driver who forgets their password needs a developer to set `mustChangePassword: true` and the starting password again in the database.
 - **034:** after this is committed, every server must run `npm install` (or `npm run build`, which includes it) after pulling, because `git pull` removes the old tracked copies. The tracked copy was already incomplete (no AWS SDK, multer, socket.io), so working deploys already do this.
 - **029:** every environment (local `.env`, the server) must set `JWT_SECRET`, or the backend will not start.
+
+## Run 4 — next job, repositioning and empty legs (2026-12-21)
+
+User-reported bugs 1–4 (design: `docs/superpowers/specs/2026-12-21-next-job-and-empty-legs-design.md`). Point 5 (a trip on return closing at assignment when the new pickup is its last drop) skipped by the user's choice. Nothing committed.
+
+| Check | Result |
+|---|---|
+| Backend typecheck / `npm test` | clean / 318/318 |
+| App analyze / `flutter test` | clean / 47/47 |
+| End to end, `fix_check3.py` (admin + driver APIs, fresh seed) | 8/8 |
+| Regression `fix_check.py` / `fix_check2.py` | 33/33 / 6/6 |
+| App in browser (D4, offloaded in Chipata, next job from Serenje) | Repositioning card, route with "Empty · Transit Chipata → Serenje", Next Job card; "Reached Serenje — Start TRIP-001" starts it, old trip closes |
+
+| Case | Before | After |
+|---|---|---|
+| Ops assigns a job to an offloaded / returning driver | app at once showed "New job assigned" (or went blank) | no change until the accountant approves the new job (A1, B1) |
+| Accountant approves it | nothing; job queued and invisible | current trip shows Repositioning → next pickup, its empty leg in the route, and the Next Job card (A3, B2) |
+| Empty leg billed to the old trip / to the new trip | never in the app | after the old trip's drop / before the new trip's pickup (A3, B2) |
+| Driver starts the next job | not possible; ops started it on the web | one button; old diverted trip closes, new job active (A4, B3) |
+| Job assigned mid-trip | — | hidden and refused until the current trip's last drop is done (C1) |
+
+**Run 4 addendum — trip started from the warehouse (user report, TRIP-027):** the app now follows the web's rule for Trip Start — the dispatch leg's start (warehouse) when the accountant ticked "Trip started from the warehouse", else the first pickup — and shows "Empty · Dispatch <warehouse> → <pickup>" before the pickup. The server sends each empty leg's type (`kind`). Checked: backend 318/318, app 50/50 (analyze clean); browser: Trip Start "Kabwe" (warehouse), confirm "Start the trip from Kabwe?", Reached Pickup "Lusaka", route starts with the dispatch leg.
+
+**Run 4 addendum — new job at the same place the trip ended (user report, TRIP-029):** when the new job's pickup is the current trip's last drop, the web closes that trip at assignment (unchanged — "close on assign"), so the driver app went blank until approval. The trip list now keeps sending that just-closed trip, as it stood (Offloaded / Returning), until the new job is approved; then the new job shows with Trip Start. This also fixes the driver side of bug 5 (return case) without changing the web. Checked: backend 320/320; `fix_check4.py` 6/6 (offloading and returning at the same place, before/after approval, start; a free driver sees nothing extra); regression `fix_check3` 8/8, `fix_check` 33/33, `fix_check2` 6/6.

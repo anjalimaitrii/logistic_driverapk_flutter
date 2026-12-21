@@ -32,8 +32,13 @@ class AuthState extends ChangeNotifier {
   bool _startupFailed = false;
   Future<void>? _tripsInFlight;
 
+  // The driver's next job: sent once the current trip's cargo is off and the
+  // accountant has approved it. The driver starts it from the app.
+  Trip? _nextJob;
+
   Driver? get driver => _driver;
   List<Trip> get trips => _trips;
+  Trip? get nextJob => _nextJob;
   bool get isLoading => _isLoading;
   bool get isAuthenticated => _driver != null;
   bool get serverUnreachable => _serverUnreachable;
@@ -191,6 +196,7 @@ class AuthState extends ChangeNotifier {
     } catch (_) {}
     _driver = null;
     _trips = [];
+    _nextJob = null;
     _isDemo = false;
     _sessionPassword = null;
     _tripsLoaded = false;
@@ -240,13 +246,14 @@ class AuthState extends ChangeNotifier {
     try {
       final res = await ApiService.instance.get('/driver-app/trips');
       if (res.statusCode == 200) {
-        final List<dynamic> list = (jsonDecode(res.body)['data'] as List?) ?? [];
-        _trips = list
-            .map((item) => Trip.fromJson(
-                  item['booking'] as Map<String, dynamic>,
-                  truckNumber: (item['assignment']?['truckNumber'] ?? '').toString(),
-                ))
-            .toList();
+        final body = jsonDecode(res.body) as Map<String, dynamic>;
+        Trip tripOf(dynamic item) => Trip.fromJson(
+              item['booking'] as Map<String, dynamic>,
+              truckNumber: (item['assignment']?['truckNumber'] ?? '').toString(),
+            );
+        _trips = ((body['data'] as List?) ?? []).map(tripOf).toList();
+        final next = body['nextJob'];
+        _nextJob = next is Map && next['booking'] is Map ? tripOf(next) : null;
         _tripsLoaded = true;
         _serverUnreachable = false;
         notifyListeners();

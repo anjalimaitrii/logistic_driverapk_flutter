@@ -53,9 +53,9 @@ void main() {
       expect(statusCardCopy(_trip(status: 'returning', label: 'Lusaka (Warehouse)')).detail, 'Lusaka (Warehouse)');
     });
 
-    test('new job assigned: head to its pickup', () {
+    test('repositioning: head to the next job pickup', () {
       final copy = statusCardCopy(_trip(status: 'repositioning', source: 'reassignment', label: 'Kitwe'));
-      expect(copy.title, 'New job assigned');
+      expect(copy.title, 'Repositioning');
       expect(copy.detail, 'Head to Kitwe');
       expect(statusCardCopy(_trip(status: 'repositioning')).detail, 'Head to the next pickup');
     });

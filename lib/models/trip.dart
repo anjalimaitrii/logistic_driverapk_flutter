@@ -94,6 +94,29 @@ class ClientInfo {
   }
 }
 
+/// An empty run in a trip's route, placed as on the web job view: before the
+/// first pickup ([before]) or after the last drop. No money — only where to drive.
+class EmptyLeg {
+  final bool before;
+
+  /// 'dispatch' (yard → first pickup: the trip starts at the yard),
+  /// 'transit' (between two jobs) or 'return' (back to the yard).
+  final String kind;
+  final String label; // 'Empty · Dispatch' | 'Empty · Transit' | 'Empty · Return'
+  final String from;
+  final String to;
+
+  const EmptyLeg({required this.before, this.kind = 'transit', required this.label, required this.from, required this.to});
+
+  factory EmptyLeg.fromJson(Map<String, dynamic> json) => EmptyLeg(
+        before: json['place'] == 'before',
+        kind: (json['kind'] ?? 'transit').toString(),
+        label: (json['label'] ?? 'Empty · Transit').toString(),
+        from: (json['from'] ?? '').toString(),
+        to: (json['to'] ?? '').toString(),
+      );
+}
+
 class Trip {
   final String id;
   final String tripId;
@@ -112,6 +135,9 @@ class Trip {
   final String? lastPointLabel;
   final String? lastPointSource; // 'warehouse' | 'reassignment'
 
+  /// Empty runs the truck drives as part of this trip (see [EmptyLeg]).
+  final List<EmptyLeg> emptyLegs;
+
   Trip({
     required this.id,
     required this.tripId,
@@ -123,6 +149,7 @@ class Trip {
     this.truckNumber = '',
     this.lastPointLabel,
     this.lastPointSource,
+    this.emptyLegs = const [],
   });
 
 
@@ -152,6 +179,10 @@ class Trip {
       truckNumber: truckNumber ?? '',
       lastPointLabel: lastPoint?['label'] as String?,
       lastPointSource: lastPoint?['source'] as String?,
+      emptyLegs: [
+        for (final leg in (json['emptyLegs'] as List?) ?? const [])
+          if (leg is Map) EmptyLeg.fromJson(Map<String, dynamic>.from(leg)),
+      ],
     );
   }
 }
@@ -320,9 +351,40 @@ TripStep? nextDriverStep(Trip trip) {
 /// step names its stop.
 String confirmStepMessage(Trip trip, TripStep step) {
   if (step.id == 'started') {
+    final yard = _dispatchFrom(trip);
+    if (yard.isNotEmpty) return 'Start the trip from $yard?';
     final city = trip.pickupLocations.isEmpty ? '' : trip.pickupLocations.first.city.trim();
     if (city.isNotEmpty) return 'Start the trip to $city?';
   }
   final city = step.location?.city.trim() ?? '';
   return 'Mark this trip as "${step.label}"${city.isEmpty ? '' : ' at $city'}?';
+}
+
+/// The button on the next job: arriving at its pickup is when it starts.
+String nextJobStartLabel(Trip next) {
+  final city = next.pickupLocations.isEmpty ? '' : next.pickupLocations.first.city.trim();
+  return city.isEmpty ? 'Start ${next.tripId}' : 'Reached $city — Start ${next.tripId}';
+}
+
+/// The question asked before the next job is started.
+String nextJobConfirmMessage(Trip next) {
+  final city = next.pickupLocations.isEmpty ? '' : next.pickupLocations.first.city.trim();
+  return city.isEmpty ? 'Start ${next.tripId}?' : 'Start ${next.tripId} at $city?';
+}
+
+
+String _dispatchFrom(Trip trip) {
+  for (final leg in trip.emptyLegs) {
+    if (leg.before && leg.kind == 'dispatch' && leg.from.trim().isNotEmpty) return leg.from.trim();
+  }
+  return '';
+}
+
+/// Where Trip Start happens — the web's rule: the yard when the accountant
+/// marked the trip as starting from the warehouse (its dispatch leg), else the
+/// first pickup.
+String tripStartPlace(Trip trip) {
+  final yard = _dispatchFrom(trip);
+  if (yard.isNotEmpty) return yard;
+  return trip.pickupLocations.isEmpty ? '' : trip.pickupLocations.first.city.trim();
 }

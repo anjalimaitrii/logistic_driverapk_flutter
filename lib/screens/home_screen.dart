@@ -39,6 +39,28 @@ class _HomeScreenState extends State<HomeScreen> {
     if (error != null) _showMessage(error);
   }
 
+  // The next job starts when the truck reaches its pickup: Trip Start on that
+  // job, the same as when the fleet team starts it from the web.
+  Future<void> _onStartNext(Trip next) async {
+    if (_busyStepId != null) return;
+    final confirmed = await _dialog(
+      icon: Icons.play_arrow_rounded,
+      iconBg: AppColors.orange50,
+      iconColor: AppColors.orange600,
+      title: 'Start next job',
+      message: nextJobConfirmMessage(next),
+      confirmLabel: 'START',
+      confirmColor: AppColors.orange500,
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _busyStepId = 'next');
+    final error = await widget.authState.updateTripStatus(next.id, 'started');
+    if (!mounted) return;
+    setState(() => _busyStepId = null);
+    if (error != null) _showMessage(error);
+  }
+
   void _showMessage(String text) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(text, style: AppText.body(size: 13, color: Colors.white)),
@@ -141,6 +163,8 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final trip = widget.authState.activeTrip;
+    final next = widget.authState.nextJob;
+    Widget nextCard(Trip n) => _NextJobCard(trip: n, busy: _busyStepId == 'next', onStart: () => _onStartNext(n));
     return Scaffold(
       backgroundColor: AppColors.slate50,
       body: SafeArea(
@@ -156,13 +180,16 @@ class _HomeScreenState extends State<HomeScreen> {
                   padding: EdgeInsets.fromLTRB(16, 16, 16, 24 + MediaQuery.of(context).padding.bottom),
                   children: trip == null
                       ? [
-                          widget.authState.serverUnreachable && !widget.authState.tripsLoaded
-                              ? const _EmptyCard(
-                                  icon: Icons.cloud_off_rounded,
-                                  title: "Can't reach the server",
-                                  detail: 'Your job will show here once the phone is back online.\nPull down to try again.',
-                                )
-                              : const _EmptyCard(),
+                          if (next != null)
+                            nextCard(next)
+                          else if (widget.authState.serverUnreachable && !widget.authState.tripsLoaded)
+                            const _EmptyCard(
+                              icon: Icons.cloud_off_rounded,
+                              title: "Can't reach the server",
+                              detail: 'Your job will show here once the phone is back online.\nPull down to try again.',
+                            )
+                          else
+                            const _EmptyCard(),
                         ]
                       : [
                           _JobCard(trip: trip),
@@ -180,12 +207,16 @@ class _HomeScreenState extends State<HomeScreen> {
                                     onTap: (step) => _onStepTap(trip, step),
                                   )
                                 else
-                                  TripStatusCard(trip: trip),
+                                  TripStatusCard(trip: trip, nextJob: next),
                               ],
                             ),
                           ),
                           const SizedBox(height: 14),
                           _RouteCard(trip: trip),
+                          if (next != null) ...[
+                            const SizedBox(height: 14),
+                            nextCard(next),
+                          ],
                         ],
                 ),
               ),
@@ -426,14 +457,137 @@ class _RouteCard extends StatelessWidget {
         if (step.location != null && (step.id.startsWith('arrived') || step.id.startsWith('reached'))) step,
     ];
 
+    // Empty runs sit where the web job view draws them: before the first
+    // pickup, or after the last drop.
+    final rows = <Widget Function(bool last)>[
+      for (final leg in trip.emptyLegs.where((l) => l.before)) (last) => _EmptyLegRow(leg: leg, last: last),
+      for (final stop in stops) (last) => _StopRow(step: stop, last: last),
+      for (final leg in trip.emptyLegs.where((l) => !l.before)) (last) => _EmptyLegRow(leg: leg, last: last),
+    ];
+
     return _Card(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const _CardTitle(icon: Icons.route_rounded, title: 'Route'),
           const SizedBox(height: 16),
-          for (var i = 0; i < stops.length; i++)
-            _StopRow(step: stops[i], last: i == stops.length - 1),
+          for (var i = 0; i < rows.length; i++) rows[i](i == rows.length - 1),
+        ],
+      ),
+    );
+  }
+}
+
+class _EmptyLegRow extends StatelessWidget {
+  final EmptyLeg leg;
+  final bool last;
+
+  const _EmptyLegRow({required this.leg, required this.last});
+
+  @override
+  Widget build(BuildContext context) {
+    final from = leg.from.trim().isEmpty ? '—' : leg.from.trim();
+    final to = leg.to.trim().isEmpty ? '—' : leg.to.trim();
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 30,
+                height: 30,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.slate200),
+                ),
+                child: const Icon(Icons.alt_route_rounded, size: 15, color: AppColors.slate400),
+              ),
+              if (!last) Expanded(child: Container(width: 1, color: AppColors.slate200)),
+            ],
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: last ? 0 : 18, top: 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(leg.label.toUpperCase(), style: AppText.label(size: 9)),
+                  const SizedBox(height: 3),
+                  Text('$from → $to', style: AppText.body(size: 15, weight: FontWeight.w700, color: AppColors.slate500)),
+                  const SizedBox(height: 2),
+                  Text('Drive empty — no cargo', style: AppText.body(size: 12.5, color: AppColors.slate400)),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The driver's next job, shown once the current trip's cargo is off and the
+/// accountant has approved it. Its button starts it at its pickup.
+class _NextJobCard extends StatelessWidget {
+  final Trip trip;
+  final bool busy;
+  final VoidCallback onStart;
+
+  const _NextJobCard({required this.trip, required this.busy, required this.onStart});
+
+  @override
+  Widget build(BuildContext context) {
+    String city(List<Location> stops, {bool lastOne = false}) {
+      if (stops.isEmpty) return '—';
+      final c = (lastOne ? stops.last : stops.first).city.trim();
+      return c.isEmpty ? '—' : c;
+    }
+
+    final cargo = [trip.cargoDetails.commodity.trim(), trip.cargoDetails.weightLabel].where((s) => s.isNotEmpty).join(' · ');
+    final before = trip.emptyLegs.where((l) => l.before).toList();
+
+    return _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _CardTitle(icon: Icons.local_shipping_outlined, title: 'Next Job', subtitle: trip.tripId),
+          const SizedBox(height: 16),
+          _InfoTile(
+            label: 'Route',
+            value: '${city(trip.pickupLocations)} → ${city(trip.dropoffLocations, lastOne: true)}',
+            detail: before.map((l) => '${l.label}: ${l.from} → ${l.to}').join('\n'),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(child: _InfoTile(label: 'Client', value: trip.client.name, detail: trip.client.phone)),
+              const SizedBox(width: 10),
+              Expanded(child: _InfoTile(label: 'Loading Date', value: _formatDate(trip.cargoDetails.loadingDate))),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _InfoTile(label: 'Cargo', value: cargo),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 54,
+            child: FilledButton(
+              onPressed: busy ? null : onStart,
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.orange500,
+                disabledBackgroundColor: AppColors.orange500.withValues(alpha: 0.7),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+              ),
+              child: busy
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text(nextJobStartLabel(trip).toUpperCase(),
+                      textAlign: TextAlign.center,
+                      style: AppText.label(size: 12, color: Colors.white, spacing: 1.2)),
+            ),
+          ),
         ],
       ),
     );

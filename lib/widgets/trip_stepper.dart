@@ -27,16 +27,19 @@ List<StepStatus> stepStatesFor(Trip trip) {
 }
 
 /// What the single status entry says once the last drop is offloaded. From
-/// there the fleet team moves the trip from the web panel.
-({String title, String detail}) statusCardCopy(Trip trip) {
+/// there the fleet team moves the trip from the web panel. With an approved
+/// [nextJob] waiting, it says where to head for it.
+({String title, String detail}) statusCardCopy(Trip trip, {Trip? nextJob}) {
   final label = (trip.lastPointLabel ?? '').trim();
+  final nextCity = nextJob == null || nextJob.pickupLocations.isEmpty ? '' : nextJob.pickupLocations.first.city.trim();
+  final headToNext = nextCity.isEmpty ? 'Next job: head to its pickup' : 'Next job: head to $nextCity';
   switch (tripStage(trip)) {
     case TripStage.offloaded:
-      return (title: 'Trip offloaded', detail: 'Waiting for the fleet team');
+      return (title: 'Trip offloaded', detail: nextJob != null ? headToNext : 'Waiting for the fleet team');
     case TripStage.returning:
-      return (title: 'Returning to yard', detail: label);
+      return (title: 'Returning to yard', detail: nextJob != null ? headToNext : label);
     case TripStage.repositioning:
-      return (title: 'New job assigned', detail: label.isEmpty ? 'Head to the next pickup' : 'Head to $label');
+      return (title: 'Repositioning', detail: label.isEmpty ? 'Head to the next pickup' : 'Head to $label');
     case TripStage.running:
       return (title: 'Trip in progress', detail: '');
   }
@@ -113,7 +116,7 @@ class TripStepper extends StatelessWidget {
       );
     }
 
-    final firstPickupCity = trip.pickupLocations.isEmpty ? '' : trip.pickupLocations.first.city.trim();
+    final startPlace = tripStartPlace(trip); // the yard when the trip starts there, as on the web
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -121,7 +124,7 @@ class TripStepper extends StatelessWidget {
         _StepButton(
           step: flow[0],
           status: states[0],
-          city: firstPickupCity.isEmpty ? null : firstPickupCity,
+          city: startPlace.isEmpty ? null : startPlace,
           busy: busyStepId == flow[0].id,
           enabled: busyStepId == null,
           onTap: () => onTap(flow[0]),
@@ -222,12 +225,13 @@ class _StepButton extends StatelessWidget {
 /// offloaded. The driver has nothing to tap; it follows what ops do on the web.
 class TripStatusCard extends StatelessWidget {
   final Trip trip;
+  final Trip? nextJob;
 
-  const TripStatusCard({super.key, required this.trip});
+  const TripStatusCard({super.key, required this.trip, this.nextJob});
 
   @override
   Widget build(BuildContext context) {
-    final copy = statusCardCopy(trip);
+    final copy = statusCardCopy(trip, nextJob: nextJob);
     final offloaded = tripStage(trip) == TripStage.offloaded;
     final bg = offloaded ? AppColors.emerald50 : AppColors.indigo50;
     final border = offloaded ? AppColors.emerald100 : AppColors.indigo100;
